@@ -23,8 +23,6 @@ export const IMAGE_FILE_CAP = 400 * 1024;
  * welcome; growing it needs a reason in the commit message.
  */
 export const OVERSIZED_ALLOWLIST = new Set([
-  // Source of the header logo variants, and the `hero:` image of six blog drafts.
-  'images/brand/logo.webp',
   // Rendered full-bleed on /anatomia.
   'images/ant-anatomy-en.svg',
   // Shown at max-h-[90vh] by ImageLightbox on their species pages.
@@ -47,9 +45,8 @@ export const PRELOAD_ALLOWLIST = new Set([]);
  * Cap for the PWA / touch icons at the public/ root. They sit outside
  * public/images/, so IMAGE_FILE_CAP never saw them — and icon-192x192.png was
  * 47.7 KB, fetched at HIGH priority on every page load because the browser
- * resolves it from the manifest, competing directly with LCP. Regenerating them
- * from the logo master with a 128-colour palette took the three to 3.8 / 13.5 /
- * 3.8 KB with no visible difference.
+ * resolves it from the manifest, competing directly with LCP. They are now
+ * generated from the brand SVGs with a 128-colour palette, all under 15 KB.
  */
 export const PWA_ICON_CAP = 32 * 1024;
-export const PWA_ICONS = ['icon-192x192.png', 'icon-512x512.png', 'apple-touch-icon.png'];
+export const PWA_ICONS = ['icon-192x192.png', 'icon-512x512.png', 'icon-maskable-512x512.png', 'apple-touch-icon.png'];
