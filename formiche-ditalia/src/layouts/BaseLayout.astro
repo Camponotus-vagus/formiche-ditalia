@@ -1,8 +1,4 @@
 ---
-import { variantUrl } from '../utils/images';
-
-const LOGO = '/images/brand/logo.webp';
-
 interface Props {
   title: string;
   // English tab title (issue #32 §9). The build is static and Italian-first; the
@@ -64,6 +60,7 @@ import SpeedInsights from '@vercel/speed-insights/astro';
   <meta name="twitter:description" content={metaDescription} />
   <meta name="twitter:image" content={ogImageUrl} />
   <!-- Favicon -->
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -77,22 +74,13 @@ import SpeedInsights from '@vercel/speed-insights/astro';
 </head>
 <body class="min-h-screen flex flex-col">
   <header class="bg-white border-b border-gray-200 sticky top-0 z-50">
-    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <a href="/" class="flex items-center gap-2 font-display text-xl font-bold text-forest-700 hover:text-forest-600 transition-colors">
-        <!-- Rendered at 36x36. The 4096x4096 original is 763 KB and used to ship on
-             every page, above the fold; these variants are 2.5 KB / 5.9 KB.
-             alt="" is correct — the link's own text already says "Formiche d'Italia". -->
-        <img
-          src={variantUrl(LOGO, 72)}
-          srcset={`${variantUrl(LOGO, 72)} 1x, ${variantUrl(LOGO, 144)} 2x`}
-          alt=""
-          width="36"
-          height="36"
-          class="rounded-full"
-        />
-        Formiche d'Italia
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="/" class="shrink-0 hover:opacity-80 transition-opacity">
+        <!-- The name is part of the drawing (the seed is its apostrophe), so the alt
+             carries it. Simplified version of marchio.svg, meant for small sizes. -->
+        <img src="/images/brand/marchio-testata.svg" alt="Formiche d'Italia" width="188" height="46" class="h-[46px] sm:h-9 md:h-[46px] w-auto" />
       </a>
-      <div class="hidden sm:flex items-center gap-6">
+      <div class="hidden sm:flex items-center gap-3 md:gap-6">
         <a href="/identifica/" class="text-sm font-medium text-gray-600 hover:text-forest-600 transition-colors" data-i18n="nav_identify">Identifica</a>
         <a href="/generi/" class="text-sm font-medium text-gray-600 hover:text-forest-600 transition-colors" data-i18n="nav_genera">Generi</a>
         <a href="/esperti/" class="text-sm font-medium text-gray-600 hover:text-forest-600 transition-colors" data-i18n="nav_experts">Esperti</a>

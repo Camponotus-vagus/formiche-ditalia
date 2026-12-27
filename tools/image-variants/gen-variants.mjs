@@ -10,11 +10,11 @@
 //   2. only ever write `<name>-<width>.<ext>` siblings — originals are read-only;
 //   3. idempotent: skip when the variant is newer than its source.
 
-import { statSync, existsSync, writeFileSync } from 'node:fs';
+import { statSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
-import { MANIFEST, variantPath, ICON_SOURCE, ICONS } from './manifest.mjs';
+import { MANIFEST, variantPath, BRAND_RASTERS, ICO_SOURCES } from './manifest.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(here, '..', '..', 'formiche-ditalia');
@@ -90,25 +90,45 @@ for (const entry of MANIFEST) {
   }
 }
 
-// --- PWA / touch icons -------------------------------------------------------
-console.log('\nicons (from ' + ICON_SOURCE + ')');
-const iconSrc = join(PUBLIC, ICON_SOURCE);
-for (const icon of ICONS) {
-  const outPath = join(PUBLIC, icon.out);
-  const before = existsSync(outPath) ? statSync(outPath).size : 0;
-  let pipeline = sharp(iconSrc).resize(icon.size, icon.size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } });
-  if (icon.flatten) pipeline = pipeline.flatten({ background: '#ffffff' });
-  // 128 colours is the knee of the curve for this artwork: 256 gives 16.5 KB and
-  // anything from 128 down gives 3.8 KB, visually indistinguishable from the source.
-  await pipeline.png({ palette: true, colours: 128, effort: 10 }).toFile(outPath + '.tmp');
-  const after = statSync(outPath + '.tmp').size;
-  if (before && after >= before) {
-    console.log(`  ${icon.out.padEnd(22)} kept (${kb(before)}; re-encode was ${kb(after)})`);
-    (await import('node:fs')).unlinkSync(outPath + '.tmp');
-    continue;
-  }
-  (await import('node:fs')).renameSync(outPath + '.tmp', outPath);
-  console.log(`  ${icon.out.padEnd(22)} ${kb(before)} -> ${kb(after)}`);
+// --- Brand rasters: icons, favicons, social preview --------------------------
+console.log('\nbrand rasters (from images/brand/*.svg)');
+for (const r of BRAND_RASTERS) {
+  const src = join(PUBLIC, 'images', 'brand', r.src);
+  // Rasterise the SVG at the output size or above, never scale a small bitmap up.
+  const meta = await sharp(src).metadata();
+  const density = Math.min(2400, Math.max(72, Math.ceil((72 * r.width * 2) / meta.width)));
+  const background = r.colours ? { r: 0, g: 0, b: 0, alpha: 0 } : '#ffffff';
+  const pad = r.pad ?? 0;
+  const img = sharp(src, { density })
+    .resize(r.width - 2 * pad, r.height - 2 * pad, { fit: 'contain', background })
+    .extend({ top: pad, bottom: pad, left: pad, right: pad, background });
+  const buf = r.colours
+    ? await img.png({ palette: true, colours: r.colours, effort: 10 }).toBuffer()
+    : await img.flatten({ background: '#ffffff' }).webp({ quality: 82, effort: 6 }).toBuffer();
+  writeFileSync(join(PUBLIC, r.out), buf);
+  console.log(`  ${r.out.padEnd(28)} ${kb(buf.length)}`);
+}
+
+// favicon.ico: a 6-byte header, one 16-byte entry per image, then the PNGs as they are.
+{
+  const pngs = ICO_SOURCES.map((f) => readFileSync(join(PUBLIC, f)));
+  const head = Buffer.alloc(6 + 16 * pngs.length);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(pngs.length, 4);
+  let offset = head.length;
+  pngs.forEach((png, i) => {
+    const e = 6 + 16 * i;
+    head.writeUInt8(png.readUInt32BE(16) % 256, e); // width, from the PNG's IHDR
+    head.writeUInt8(png.readUInt32BE(20) % 256, e + 1);
+    head.writeUInt16LE(1, e + 4);
+    head.writeUInt16LE(32, e + 6);
+    head.writeUInt32LE(png.length, e + 8);
+    head.writeUInt32LE(offset, e + 12);
+    offset += png.length;
+  });
+  const ico = Buffer.concat([head, ...pngs]);
+  writeFileSync(join(PUBLIC, 'favicon.ico'), ico);
+  console.log(`  ${'favicon.ico'.padEnd(28)} ${kb(ico.length)}`);
 }
 
 const mapPath = join(APP, 'src', 'data', 'image-variants.json');
