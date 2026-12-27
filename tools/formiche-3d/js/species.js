@@ -227,7 +227,7 @@ export const SPECIES = {
     traits: ['Capo grande e squadrato, mandibole massicce per rompere i semi', 'Due segmenti, peziolo e postpeziolo, prima del gastro', 'Nera e lucida, con setole dorate lunghe e rade', '12 articoli antennali, senza una clava distinta'] },
   'formica-sanguinea': { name: 'Formica sanguinea', author: 'Latreille, 1798', sub: 'Formicinae', make: formica, code: 'casent0173153',
     traits: ['Mesosoma rosso, gastro bruno-nero opaco per la peluria fine', 'Margine anteriore del clipeo con un’incisione al centro', 'Una sola squama, alta e sottile, prima del gastro', 'Tre ocelli ben visibili sul capo'] },
-  'cataglyphis-italica': { name: 'Cataglyphis italica', author: '(Emery, 1906)', sub: 'Formicinae', make: cataglyphis, code: 'casent0102115', foto: false,
+  'cataglyphis-italica': { name: 'Cataglyphis italica', author: '(Emery, 1906)', sub: 'Formicinae', make: cataglyphis, code: 'casent0102115',
     traits: ['Zampe molto lunghe: corre sul suolo rovente', 'Mesosoma snello, con una strozzatura al centro', 'Peziolo a nodo basso, non a squama alta', 'Setole lunghe e curve sul margine del clipeo'] },
   'temnothorax-unifasciatus': { name: 'Temnothorax unifasciatus', author: '(Latreille, 1798)', sub: 'Myrmicinae', make: temnothorax, code: 'casent0173188',
     traits: ['Una fascia scura sul gastro giallo, da cui il nome', 'Dorso del mesosoma continuo, senza solco', 'Due spine corte sul propodeo', 'Setole brevi, chiare e smussate; clava di 3 articoli'] },
