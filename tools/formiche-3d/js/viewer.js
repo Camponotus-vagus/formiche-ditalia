@@ -59,6 +59,7 @@ renderer.domElement.addEventListener('keydown', (e) => {
 });
 // i telefoni sospendono la grafica in secondo piano: al ritorno si rifanno luci, ombre e fondo
 renderer.domElement.addEventListener('webglcontextrestored', () => { studio(); renderer.shadowMap.needsUpdate = true; paint(); });
+controls.zoomToCursor = true; // si ingrandisce il punto toccato, non il centro
 controls.addEventListener('change', dirty); controls.addEventListener('start', () => { anim = null; });
 
 function ruler(d) { // quanti pixel vale un millimetro sul piano del soggetto

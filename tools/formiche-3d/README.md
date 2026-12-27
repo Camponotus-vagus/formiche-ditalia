@@ -14,5 +14,6 @@ Per provarla: `npx serve tools/formiche-3d` (servono i moduli ES, quindi non bas
 - Ricostruzioni divulgative: non usarle per identificare un esemplare.
 - Stimati: ventre, spessori nascosti, posa, parte delle zampe, occhio di *Strumigenys argiola*.
 - *Crematogaster scutellaris*: l'esemplare fotografato ha il capo insolitamente scuro; il rosso del modello viene da altri esemplari.
-- *Strumigenys argiola* è da perfezionare: tessuto spongioso troppo compatto e opaco, squame troppo piatte.
-- Fluidità su telefoni reali non misurata. Licenza e fotografo di ogni immagine da verificare prima di un uso pubblico.
+- *Strumigenys argiola*: tessuto spongioso reso con una rete regolare, più ordinata del vero; fianchi del torace semplificati.
+- Fluidità: provata a occhio su iPhone 11 (circa 60 fps) prima del nuovo tessuto spongioso; da riprovare su *Strumigenys*.
+- Licenza e fotografo di ogni immagine da verificare prima di un uso pubblico.

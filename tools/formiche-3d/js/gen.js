@@ -77,7 +77,7 @@ const spow = (x, p) => Math.sign(x) * Math.abs(x) ** p;
 export class Ant {
   constructor(quality = 1, seed = 7) {
     this.q = quality; this.rand = rng(seed);
-    this.pos = []; this.nor = []; this.col = []; this.scu = []; this.dir = []; this.ao = []; this.pid = []; this.idx = [];
+    this.pos = []; this.nor = []; this.col = []; this.scu = []; this.dir = []; this.ao = []; this.pid = []; this.idx = []; this.idxF = []; // idxF: triangoli del tessuto spongioso, con materiale proprio
     this.parts = {}; this.balls = []; this.hairs = {}; this.lenses = []; this.np = 0;
   }
 
@@ -134,9 +134,9 @@ export class Ant {
       for (let i = 0; i < R * nv; i++) P[i] = add(P[i], nn[i], dd[i]);
       ({ out: nn, flip } = normals());
     }
-    const M = opt.M || new THREE.Matrix4(), v3 = new THREE.Vector3(), base = this.pos.length / 3, id = this.np++;
+    const M = opt.M || new THREE.Matrix4(), v3 = new THREE.Vector3(), base = this.pos.length / 3, id = this.np++, tri = opt.foam ? this.idxF : this.idx;
     const NM = new THREE.Matrix3().setFromMatrix4(M);
-    const part = { id, name, nv, R, base, t0: this.idx.length, local: P, ln: nn, S: rows.map((r) => r.s), M };
+    const part = { id, name, nv, R, base, t0: tri.length, local: P, ln: nn, S: rows.map((r) => r.s), M };
     for (let i = 0; i < R * nv; i++) {
       const s = rows[(i / nv) | 0].s, g = ((i % nv) / nv) * Math.PI * 2;
       const c = opt.col ? opt.col(P[i], s, g, nn[i]) : [0.2, 0.1, 0.05], k = opt.sc ? opt.sc(P[i], s, g, nn[i]) : [0, 0, 0, 0];
@@ -149,9 +149,9 @@ export class Ant {
     }
     for (let i = 0; i < R - 1; i++) for (let j = 0; j < nv; j++) {
       const a = base + i * nv + j, b = base + i * nv + ((j + 1) % nv), c = a + nv, d = b + nv;
-      if (flip) this.idx.push(a, b, c, b, d, c); else this.idx.push(a, c, b, b, c, d);
+      if (flip) tri.push(a, b, c, b, d, c); else tri.push(a, c, b, b, c, d);
     }
-    part.t1 = this.idx.length;
+    part.t1 = tri.length;
     if (!opt.noBall) for (let i = nc; i < R - nc; i += Math.max(1, Math.floor((R - 2 * nc) / 8))) {
       const s = rows[i].st, r = Math.min(s.h, len(sub(s.a, s.b)) / 2);
       v3.set(...C[i]).applyMatrix4(M); this.balls.push([v3.x, v3.y, v3.z, r, id]);
@@ -199,7 +199,7 @@ export class Ant {
    * Semina peli su uno o più pezzi. dens(p,n,s) peli/mm² in coordinate locali; len [min,max]; w spessore; incl gradi dalla normale;
    * kind: 'hair' | 'scale' | 'spat'; ds = verso lungo l'asse del pezzo; gap = distanza minima.
    */
-  fur(kind, names, { dens, L, w, incl = 40, jit = 12, ds = 1, col, gap = 0, lat = 0 }) {
+  fur(kind, names, { dens, L, w, incl = 40, jit = 12, ds = 1, col, gap = 0, lat = 0, tilt = 0 }) {
     const ratio = kind === 'scale' ? 1 : w / ((L[0] + L[1]) / 2);
     const out = (this.hairs[`${kind}|${ratio.toFixed(4)}`] ||= []), R = this.rand, kept = [];
     for (const nm of names) {
@@ -214,7 +214,7 @@ export class Ant {
           if (gap) { if (kept.some((o) => len(sub(o, p)) < gap)) continue; kept.push(p); }
           let d = x.map((c) => c * ds); if (lat) d = add(d, [0, 0, Math.sign(p[2])], lat);
           d = add(d, [R() - 0.5, R() - 0.5, R() - 0.5], 0.5); d = unit(sub(d, n.map((c) => c * dot(d, n))));
-          out.push({ p, n, d, l: L[0] + (L[1] - L[0]) * R(), w, i: rad(incl + (R() - 0.5) * 2 * jit), c: col });
+          out.push({ p, n, d, l: L[0] + (L[1] - L[0]) * R(), w, i: rad(incl + (R() - 0.5) * 2 * jit), k: rad(tilt * (.7 + .6 * R())), c: col });
         }
       }
     }
@@ -292,6 +292,29 @@ export function cuticle({ rough = 0.35, freq = [40, 20, 30], amp = [0.5, 0.6, 0.
   return m;
 }
 
+/** Tessuto spongioso: celle con pareti chiare e finestre translucide. Usa gli stessi vertici del corpo, con triangoli propri. */
+export function foamMesh(A, geo, freq) {
+  const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'occ']) g.setAttribute(k, geo.getAttribute(k)); g.setIndex(A.idxF);
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .38, clearcoat: .35, clearcoatRoughness: .25, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uQ = { value: freq };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float occ;varying vec3 vO,vN;varying float vAo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;vN=normal;vAo=occ;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uQ;uniform mat3 normalMatrix;varying vec3 vO,vN;varying float vAo;vec3 gF;' + NOISE + `
+vec4 wall(vec3 p){vec3 i=floor(p),f=fract(p),a=vec3(0),b=vec3(0);float d1=9.,d2=9.; /* xyz = verso la parete più vicina, w = distanza da essa */
+ for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z),r=g+(.12+.76*h33(i+g))-f;float d=dot(r,r);if(d<d1){d2=d1;b=a;d1=d;a=r;}else if(d<d2){d2=d;b=r;}}
+ vec3 e=normalize(b-a);return vec4(e,dot(.5*(a+b),e));}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {vec3 q=fwidth(vO);float px=max(q.x,max(q.y,q.z))*uQ,far=smoothstep(.35,1.1,px);vec4 c=wall(vO*uQ+.45*noised(vO*uQ*.4).yzw);
+        float w=1.-smoothstep(.05,.13+px*.7,c.w),rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.);
+        gF=c.xyz*smoothstep(.04,.12,c.w)*(1.-smoothstep(.12,.3,c.w))*(1.-far)*.8;w=mix(w,.42,far);
+        diffuseColor.rgb*=mix(vec3(.5,.42,.3),vec3(1.02),w);diffuseColor.a=clamp(mix(.4,.92,w)+rim*.3,0.,1.);}`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+normalMatrix*gF*.6);')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=mix(1.,vAo,.7);reflectedLight.indirectDiffuse+=diffuseColor.rgb*.12;');
+  };
+  m.customProgramCacheKey = () => 'spugna';
+  const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.renderOrder = 1; return mesh;
+}
+
 /* ---------------------------------------------------------------- setole */
 
 function ribbon(rows, sides, closed = true) { // rows: [y, x, rx, rz]
@@ -304,20 +327,22 @@ function ribbon(rows, sides, closed = true) { // rows: [y, x, rx, rz]
 const SHAPES = {
   hair: (k) => ribbon([[0, 0, .5, .5], [.4, .035, .42, .42], [.75, .13, .28, .28], [1, .25, .03, .03]].map(([y, c, a, b]) => [y, c, a * k, b * k]), 4),
   spat: (k) => ribbon([[0, 0, .3, .3], [.45, .03, .26, .3], [.75, .09, .24, .6], [.93, .15, .22, 1.15], [1, .18, .1, .9]].map(([y, c, a, b]) => [y, c, a * k, b * k]), 6),
-  scale: () => { // ventaglio a goccia: attaccato in un punto (-X), libero e arrotondato verso +X, con costole che divergono dall'attacco
-    const p = [], ix = [], co = [], R = 6, S = 36, A = rad(74);
+  scale: () => { // conchiglia a goccia: attaccata per la punta (origine), libera e rialzata verso +X; velo translucido e costole che convergono sulla punta
+    const p = [], ix = [], co = [], R = 6, S = 40, A = rad(54);
     for (let i = 0; i <= R; i++) for (let j = 0; j <= S; j++) {
-      const t = i / R, a = -A + (2 * A * j) / S, l = Math.cos(a) * t, rib = Math.cos(a * 13) * t;
-      p.push(-.5 + l * Math.cos(a), .04 + .2 * l * (1 - .5 * l) + rib * .013, l * Math.sin(a) * .74); const k = .62 + .3 * t * t + .16 * rib; co.push(k, k * .97, k * .9);
+      const t = i / R, a = -A + (2 * A * j) / S, s2 = Math.sin(a) ** 2, l = t * (.55 * Math.cos(a) + Math.sqrt(Math.max(0, .2025 - .3025 * s2)));
+      const rib = Math.max(0, Math.cos(a * 17)) ** 2 * smooth(.1, .3, t) * smooth(1, .72, t), rim = smooth(.8, 1, t), x = l * Math.cos(a), z = l * Math.sin(a);
+      p.push(x, .035 + .3 * x * (1 - .62 * x) - .32 * z * z + rib * .03, z);
+      const k = .8 + .75 * rib + .22 * rim; co.push(k, k * (.88 + .04 * rib), k * (.8 - .22 * rib), .42 + .5 * rib + .22 * rim + .3 * smooth(.25, 0, t));
     }
     for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j; ix.push(a, a + S + 1, a + 1, a + 1, a + S + 1, a + S + 2); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(co, 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(co, 4)); g.setIndex(ix); g.computeVertexNormals(); return g;
   },
 };
 
 export function furMesh(key, list, opt = {}) {
   const [kind, k] = key.split('|'), geo = SHAPES[kind](+k), curved = kind !== 'scale';
-  const mat = new THREE.MeshPhysicalMaterial({ roughness: kind === 'scale' ? 0.62 : 0.45, side: THREE.DoubleSide, vertexColors: kind === 'scale', transparent: kind === 'scale', opacity: kind === 'scale' ? .8 : 1, ...opt });
+  const mat = new THREE.MeshPhysicalMaterial({ roughness: 0.45, side: THREE.DoubleSide, vertexColors: kind === 'scale', transparent: kind === 'scale', ...opt });
   const mesh = new THREE.InstancedMesh(geo, mat, list.length), M = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), c = new THREE.Color();
   list.forEach((h, i) => {
     const n = new THREE.Vector3(...h.n), d = new THREE.Vector3(...h.d);
@@ -326,7 +351,7 @@ export function furMesh(key, list, opt = {}) {
       X.copy(d).addScaledVector(Y, -d.dot(Y)).normalize(); if (X.lengthSq() < 0.5) X.set(1, 0, 0);
       Z.crossVectors(X, Y);
       M.makeBasis(X.multiplyScalar(h.l), Y.multiplyScalar(h.l), Z.multiplyScalar(h.l));
-    } else { X.copy(d); Y.copy(n); Z.crossVectors(X, Y); M.makeBasis(X.multiplyScalar(h.l), Y.multiplyScalar(h.l), Z.multiplyScalar(h.l)); }
+    } else { const c = Math.cos(h.k), s = Math.sin(h.k); X.copy(d).multiplyScalar(c).addScaledVector(n, s); Y.copy(n).multiplyScalar(c).addScaledVector(d, -s); Z.crossVectors(X, Y); M.makeBasis(X.multiplyScalar(h.l), Y.multiplyScalar(h.l), Z.multiplyScalar(h.l)); }
     M.setPosition(...h.p); mesh.setMatrixAt(i, M); mesh.setColorAt(i, c.setRGB(...h.c));
   });
   mesh.castShadow = kind !== 'hair'; mesh.receiveShadow = true; mesh.frustumCulled = false;
