@@ -81,7 +81,7 @@ function fit(w, h, pad = 1.18) { const t = Math.tan(THREE.MathUtils.degToRad(cam
 function pose(name) {
   const o = get(cur), b = o.body, c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
   let tgt = c.clone(), dir = new THREE.Vector3(-.75, .5, 1), d;
-  if (together) { const B = new THREE.Box3().setFromObject(holder); tgt = B.getCenter(new THREE.Vector3()); const S = B.getSize(new THREE.Vector3()); dir.set(0, .5, 1); d = fit(S.x, S.z * .8, 1.12) + S.z * .4; }
+  if (together) { const B = new THREE.Box3().setFromObject(holder); tgt = B.getCenter(new THREE.Vector3()); const S = B.getSize(new THREE.Vector3()); dir.set(0, 1.5, 1); d = fit(S.x, S.z * .9 + S.y, 1.04) + S.z * .2; }
   else if (name === 'profilo') { dir.set(0, .02, 1); d = fit(s.x * 1.25, s.y * 1.5); tgt.x -= s.x * .02; }
   else if (name === 'dorso') { dir.set(0, 1, .012); d = fit(s.x * 1.3, s.x * .95); }
   else if (name === 'capo') { const f = o.frame('capo'); tgt = f.c; dir = f.n.clone(); d = fit(f.size.z * 1.9, f.size.x * 1.65); }
@@ -101,7 +101,7 @@ function go(name, jump) {
 }
 const PH = { profilo: 'profile', dorso: 'dorsal', capo: 'head', tre: 'profile' };
 function photo() {
-  const on = $('#cmp').getAttribute('aria-pressed') === 'true' && !together; document.body.classList.toggle('compare', on);
+  const on = $('#cmp').getAttribute('aria-pressed') === 'true' && !together && SPECIES[cur].foto !== false; document.body.classList.toggle('compare', on);
   if (on) { $('#ph').src = `foto/${cur}-${PH[view]}.webp`; $('#ph').alt = `${SPECIES[cur].name}, foto AntWeb`; $('#phc').textContent = `Foto AntWeb.org, esemplare ${SPECIES[cur].code}. ${cur === 'crematogaster-scutellaris' ? 'Individuo insolitamente scuro: il colore del modello viene da altri esemplari.' : 'Posa diversa dal modello.'}`; }
 }
 function card() {
@@ -109,14 +109,20 @@ function card() {
   $('#name').textContent = s.name; $('#auth').textContent = `${s.author} · ${s.sub} · operaia`;
   $('#len').textContent = `${o.tl.toFixed(1).replace('.', ',')} mm`; $('#traits').replaceChildren(...s.traits.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
   $('#tech').textContent = `${f(o.tris)} triangoli, ${f(o.hairs)} peli e squame, tutto generato da codice.`;
-  document.querySelectorAll('[data-id]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === cur));
+  document.querySelectorAll('[data-id]').forEach((b) => { const on = b.dataset.id === cur; b.setAttribute('aria-pressed', on); if (on) { const p = b.parentElement; p.scrollLeft = b.offsetLeft - p.offsetLeft - (p.clientWidth - b.offsetWidth) / 2; } });
+  $('#cmp').disabled = SPECIES[cur].foto === false;
 }
 function show(id, jump = true) {
   cur = id; holder.clear();
   if (together) {
-    let x = 0; for (const k of ['camponotus-vagus', 'crematogaster-scutellaris', 'strumigenys-argiola']) { const g = get(k); g.group.position.x = x - g.box.min.x; x += g.box.max.x - g.box.min.x + 1.2; holder.add(g.group); }
-    const B = new THREE.Box3().setFromObject(holder); lights(B.getCenter(new THREE.Vector3()), B.getSize(new THREE.Vector3()).x * .6);
-  } else { const g = get(id); g.group.position.x = 0; holder.add(g.group); lights(g.body.getCenter(new THREE.Vector3()), g.body.getSize(new THREE.Vector3()).x * .95); }
+    // dalla più grande alla più piccola, su più righe: 4 per riga in orizzontale, 2 in verticale
+    const n = camera.aspect > 1 ? 4 : 2, L = IDS.map(get).sort((a, b) => b.tl - a.tl); let z = 0;
+    for (let i = 0; i < L.length; i += n) {
+      const R = L.slice(i, i + n), S = R.map((g) => g.box.getSize(new THREE.Vector3())), D = Math.max(...S.map((s) => s.z)), W = S.reduce((o, s) => o + s.x, 0) + 1.5 * (R.length - 1);
+      let x = -W / 2; R.forEach((g, j) => { g.group.position.x = x - g.box.min.x; g.group.position.z = z + D / 2; x += S[j].x + 1.5; holder.add(g.group); }); z += D * .82 + .6;
+    }
+    const B = new THREE.Box3().setFromObject(holder); lights(B.getCenter(new THREE.Vector3()), B.getSize(new THREE.Vector3()).length() * .5);
+  } else { const g = get(id); g.group.position.x = g.group.position.z = 0; holder.add(g.group); lights(g.body.getCenter(new THREE.Vector3()), g.body.getSize(new THREE.Vector3()).x * .95); }
   $('#scale').setAttribute('aria-pressed', together); card(); go(view, jump);
 }
 const busy = (f) => { $('#msg').hidden = false; requestAnimationFrame(() => setTimeout(() => { f(); $('#msg').hidden = true; }, 20)); };
@@ -128,6 +134,7 @@ $('#cmp').addEventListener('click', () => { const b = $('#cmp'), on = b.getAttri
 $('#scale').addEventListener('click', () => busy(() => { together = !together; if (together) $('#cmp').setAttribute('aria-pressed', false); photo(); size(); show(cur); }));
 
 function size() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty(); }
+new ResizeObserver(([e]) => document.documentElement.style.setProperty('--nav', `${Math.round(e.target.offsetHeight)}px`)).observe($('nav'));
 const ro = new ResizeObserver(() => { size(); if (cur && !anim) { const { p, q } = pose(view); if (!touched) { camera.position.copy(p); controls.target.copy(q); } } }); controls.addEventListener('start', () => { touched = true; }); ro.observe(stage);
 new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
 

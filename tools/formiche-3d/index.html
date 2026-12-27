@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Formiche in 3D, pilota</title>
-<meta name="claude:search" content="Visualizzatore 3D interattivo di tre operaie di formiche italiane: Camponotus vagus, Crematogaster scutellaris, Strumigenys argiola. Si ruotano, si guardano di profilo, dorso e capo, in scala tra loro e accanto alle foto AntWeb. Fondo grigio da studio fotografico. Pagina di prova, museo virtuale.">
+<meta name="claude:search" content="Visualizzatore 3D interattivo di otto operaie di formiche italiane: Camponotus vagus, Crematogaster scutellaris, Strumigenys argiola, Messor capitatus, Formica sanguinea, Cataglyphis italica, Temnothorax unifasciatus, Ponera coarctata. Si ruotano, si guardano di profilo, dorso e capo, in scala tra loro e accanto alle foto AntWeb. Fondo grigio da studio fotografico. Pagina di prova, museo virtuale.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,500&family=Alegreya:ital,wght@1,600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--stage:#b4bcb9;--bg:#eef0ee;--ink:#191512;--soft:#4d524f;--line:#c3cac6;--acc:#9a3414;--on:#fff}
@@ -11,12 +11,12 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;min-height:100dvh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 350px}
 #stage{position:relative;background:var(--stage);min-height:0;height:100%;overflow:hidden}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-main{position:sticky;top:0;height:calc(100dvh - 66px);display:grid;grid-template-rows:minmax(0,1fr)}
+main{position:sticky;top:0;height:calc(100dvh - var(--nav,118px));display:grid;grid-template-rows:minmax(0,1fr)}
 .compare main{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
 figure{display:none;margin:0;background:#8f9694;position:relative;overflow:hidden}
 .compare figure{display:grid;grid-template-rows:minmax(0,1fr) auto}figure img{width:100%;height:100%;object-fit:contain;display:block}
 figcaption{padding:5px 14px;background:#191512;color:#fff;font-size:14px}
-aside{padding:30px 26px 22px;overflow:auto;height:calc(100dvh - 66px)}
+aside{padding:30px 26px 22px;overflow:auto;height:calc(100dvh - var(--nav,118px))}
 h1{font:italic 600 38px/1.02 Alegreya,Georgia,serif;margin:0 0 8px;text-wrap:balance}
 #auth{color:var(--soft);margin:0 0 20px}
 #len{font-size:44px;font-weight:700;line-height:1;color:var(--acc)}#len+span{color:var(--soft);display:block;margin:4px 0 20px}
@@ -24,13 +24,13 @@ ul{margin:0 0 20px;padding:0;list-style:none}li{padding:9px 0;border-top:1px sol
 .warn{font-weight:500}.small{font-size:14.5px;color:var(--soft)}
 #rule{position:absolute;right:18px;bottom:16px;color:#141210;text-align:center;font-size:15px;font-weight:500;pointer-events:none}#bar{height:3px;background:#141210;margin-bottom:3px}
 #msg{position:absolute;inset:0;display:grid;place-content:center;color:#141210;font-size:18px;pointer-events:none}#msg[hidden]{display:none}
-nav{grid-column:1/-1;display:flex;gap:6px 26px;flex-wrap:wrap;padding:11px 18px;border-top:1px solid var(--line);background:var(--bg);align-items:center}
-nav div{display:flex;gap:4px;flex-wrap:wrap}
+nav{grid-column:1/-1;display:flex;gap:6px 26px;flex-wrap:wrap;padding:8px 18px;border-top:1px solid var(--line);background:var(--bg);align-items:center}
+nav div{display:flex;gap:4px}#sp{flex:1 0 100%;overflow-x:auto;scrollbar-width:none}#sp::-webkit-scrollbar{display:none}#sp button{flex:none}
 button{font:500 16px/1 "Alegreya Sans",system-ui,sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:4px;background:none;color:var(--ink);cursor:pointer}
 button i{font-family:inherit}button:hover{background:var(--line)}button[aria-pressed=true]{background:var(--acc);color:var(--on)}
-button:focus-visible,canvas:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
-@media(max-width:1120px){nav{gap:6px 10px;padding:11px 10px;flex-wrap:nowrap}nav div{flex-wrap:nowrap}button{padding:0 8px;white-space:nowrap;font-size:15px}}
-@media(max-width:860px){body{display:block}main{height:62dvh}.compare main{height:calc(100dvh - 146px)}aside{height:auto;overflow:visible;padding:20px 18px}nav{flex-wrap:wrap;position:sticky;top:0;z-index:2;border:0;border-bottom:1px solid var(--line);padding:6px 8px;gap:2px 8px}button{padding:0 10px}main{position:static}body{display:flex;flex-direction:column}nav{order:-1}h1{font-size:32px}}
+button:disabled{opacity:.45;cursor:default;background:none}button:focus-visible,canvas:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+@media(max-width:1120px){nav{gap:6px 10px;padding:8px 10px}button{padding:0 8px;white-space:nowrap;font-size:15px}}
+@media(max-width:860px){body{display:block}main{height:62dvh}.compare main{height:calc(100dvh - var(--nav,146px))}aside{height:auto;overflow:visible;padding:20px 18px}nav{position:sticky;top:0;z-index:2;border:0;border-bottom:1px solid var(--line);padding:6px 8px;gap:2px 8px}button{padding:0 10px}main{position:static}body{display:flex;flex-direction:column}nav{order:-1}h1{font-size:32px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
@@ -43,7 +43,7 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--acc);outline-o
 <p class="small">Forme e proporzioni di capo, mesosoma e gastro sono ricalcate su foto con barra di scala. Sono stimati il ventre, gli spessori nascosti, la posa e parte delle zampe.</p>
 <p class="small" id="tech"></p>
 <p class="small">Riferimenti: <a href="https://www.antweb.org" style="color:inherit">AntWeb.org</a>, California Academy of Sciences.</p></aside>
-<nav><div role="group" aria-label="Specie"><button data-id="camponotus-vagus"><i>C. vagus</i></button><button data-id="crematogaster-scutellaris"><i>C. scutellaris</i></button><button data-id="strumigenys-argiola"><i>S. argiola</i></button></div>
+<nav><div id="sp" role="group" aria-label="Genere"><button data-id="camponotus-vagus"><i>Camponotus</i></button><button data-id="crematogaster-scutellaris"><i>Crematogaster</i></button><button data-id="strumigenys-argiola"><i>Strumigenys</i></button><button data-id="messor-capitatus"><i>Messor</i></button><button data-id="formica-sanguinea"><i>Formica</i></button><button data-id="cataglyphis-italica"><i>Cataglyphis</i></button><button data-id="temnothorax-unifasciatus"><i>Temnothorax</i></button><button data-id="ponera-coarctata"><i>Ponera</i></button></div>
 <div role="group" aria-label="Vista"><button data-view="tre">Tre quarti</button><button data-view="profilo">Profilo</button><button data-view="dorso">Dorso</button><button data-view="capo">Capo</button></div>
 <div><button id="cmp" aria-pressed="false">Accanto alla foto</button><button id="scale" aria-pressed="false">Tutte in scala</button></div></nav>
 <script type="module" src="js/viewer.js"></script>

@@ -185,6 +185,7 @@ export class Ant {
     const c = Math.cos(tilt), s = Math.sin(tilt); [x, y] = [add(x.map((v) => v * c), y, s), add(y.map((v) => v * c), x, -s)];
     const o = add(at.p, n, -bulge * sink), to = (u, v, h) => add(add(add(o, x, u), y, v), n, h);
     const st = []; for (let i = 0; i <= 14; i++) { const t = -Math.cos(0.12 + (2.9 * i) / 14), k = Math.sqrt(1 - t * t); st.push({ a: to(ra * t, 0, bulge * k * 0.97), b: to(ra * t, 0, -bulge * k * 0.97), d: y, h: rb * k, e: 2 }); }
+    (this.eyes ||= []).push([at.p, Math.max(ra, rb) * 1.05]);
     this.loft('eye' + this.np, st, { nu: 18, nv: 24, nc: 4, cap: [ra * 0.006, ra * 0.006], col: () => color.map((v) => v * 0.5), sc: () => [0, 0, 0, 0], noBall: true });
     const step = (2 * ra) / nAcross;
     for (let i = -nAcross; i <= nAcross; i++) for (let j = -nAcross; j <= nAcross; j++) {
@@ -199,7 +200,7 @@ export class Ant {
    * Semina peli su uno o più pezzi. dens(p,n,s) peli/mm² in coordinate locali; len [min,max]; w spessore; incl gradi dalla normale;
    * kind: 'hair' | 'scale' | 'spat'; ds = verso lungo l'asse del pezzo; gap = distanza minima.
    */
-  fur(kind, names, { dens, L, w, incl = 40, jit = 12, ds = 1, col, gap = 0, lat = 0, tilt = 0 }) {
+  fur(kind, names, { dens, L, w, incl = 40, jit = 12, ds = 1, col, gap = 0, lat = 0, tilt = 0, rnd = .5 }) {
     const ratio = kind === 'scale' ? 1 : w / ((L[0] + L[1]) / 2);
     const out = (this.hairs[`${kind}|${ratio.toFixed(4)}`] ||= []), R = this.rand, kept = [];
     for (const nm of names) {
@@ -211,9 +212,10 @@ export class Ant {
         while (k-- > 0) {
           let u = R(), v = R(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
           const p = add(add(A, sub(B, A), u), sub(C, A), v), n = this.nor.slice(I[0] * 3, I[0] * 3 + 3), x = this.dir.slice(I[0] * 3, I[0] * 3 + 3);
+          if (this.eyes?.some(([c, r]) => len(sub(c, p)) < r)) continue;
           if (gap) { if (kept.some((o) => len(sub(o, p)) < gap)) continue; kept.push(p); }
           let d = x.map((c) => c * ds); if (lat) d = add(d, [0, 0, Math.sign(p[2])], lat);
-          d = add(d, [R() - 0.5, R() - 0.5, R() - 0.5], 0.5); d = unit(sub(d, n.map((c) => c * dot(d, n))));
+          d = add(d, [R() - 0.5, R() - 0.5, R() - 0.5], rnd); d = unit(sub(d, n.map((c) => c * dot(d, n))));
           out.push({ p, n, d, l: L[0] + (L[1] - L[0]) * R(), w, i: rad(incl + (R() - 0.5) * 2 * jit), k: rad(tilt * (.7 + .6 * R())), c: col });
         }
       }
@@ -263,19 +265,19 @@ vec4 cell(vec3 p){vec3 i=floor(p),f=fract(p),m=vec3(0);float b=9.;
 `;
 
 /** Cuticola: colore ai vertici, microscultura procedurale (reticolo fine, strie, punteggiatura) e luce che attraversa i bordi. */
-export function cuticle({ rough = 0.35, freq = [40, 20, 30], amp = [0.5, 0.6, 0.9], coat = 0.3, trans = 0, env = 1 }) {
+export function cuticle({ rough = 0.35, freq = [40, 20, 30], amp = [0.5, 0.6, 0.9], coat = 0.3, trans = 0, env = 1, wave = 1.5 }) {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: rough, clearcoat: coat, clearcoatRoughness: 0.28, specularIntensity: 0.9, envMapIntensity: env });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uF: { value: new THREE.Vector3(...freq) }, uA: { value: new THREE.Vector3(...amp) }, uT: { value: trans } });
+    Object.assign(s.uniforms, { uF: { value: new THREE.Vector3(...freq) }, uA: { value: new THREE.Vector3(...amp) }, uT: { value: trans }, uW: { value: wave } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 scu;attribute vec3 sdir;attribute float occ;varying vec4 vS;varying vec3 vD,vO,vN;varying float vAo;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=scu;vD=sdir;vO=position;vN=normal;vAo=occ;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uF,uA;uniform float uT;uniform mat3 normalMatrix;varying vec4 vS;varying vec3 vD,vO,vN;varying float vAo;float gFade;' + NOISE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uF,uA;uniform float uT,uW;uniform mat3 normalMatrix;varying vec4 vS;varying vec3 vD,vO,vN;varying float vAo;float gFade;' + NOISE)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
         vec3 dO=fwidth(vO);float px=max(dO.x,max(dO.y,dO.z));
         float mott=noised(vO*uF.x*.12).x;diffuseColor.rgb*=.86+.28*mott;
         vec3 gr=vec3(0);gFade=0.;
         if(vS.x>.01){float k=1.-smoothstep(.25,.8,px*uF.x);if(k>0.){vec4 c=cell(vO*uF.x);gr-=c.xyz*smoothstep(.75,.35,c.w)*k*vS.x*uA.x*1.4;}gFade+=(1.-k)*vS.x*.12;}
-        if(vS.y>.01){float k=1.-smoothstep(.25,.8,px*uF.y);vec3 ax=normalize(vD),q=vO-ax*dot(vO,ax)*.9;vec4 w=noised(q*uF.y+noised(vO*uF.y*.2).x*1.5);vec3 g=w.yzw-ax*dot(ax,w.yzw)*.9;gr+=g*k*vS.y*uA.y;diffuseColor.rgb*=mix(1.,.72+.5*w.x,k*vS.y);gFade+=(1.-k)*vS.y*.18;}
+        if(vS.y>.01){float k=1.-smoothstep(.25,.8,px*uF.y);vec3 ax=normalize(vD),q=vO-ax*dot(vO,ax)*.9;vec4 w=noised(q*uF.y+noised(vO*uF.y*.2).x*uW);vec3 g=w.yzw-ax*dot(ax,w.yzw)*.9;gr+=g*k*vS.y*uA.y;diffuseColor.rgb*=mix(1.,.72+.5*w.x,k*vS.y);gFade+=(1.-k)*vS.y*.18;}
         if(vS.z>.01){float fz=vS.z>1.1?uF.z*.42:uF.z,k=1.-smoothstep(.3,.9,px*fz);vec4 c=cell(vO*fz);gr+=c.xyz*smoothstep(.72,.38,c.w)*k*vS.z*uA.z*1.4;diffuseColor.rgb*=max(.08,mix(1.,.62+.75*smoothstep(.1,.6,c.w),k*vS.z));gFade+=(1.-k)*vS.z*.25;}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+vS.w+gFade,.08,1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{vec3 n0=normalize(vN);gr-=n0*dot(gr,n0);normal=normalize(normalMatrix*normalize(n0-gr));}')
@@ -326,6 +328,7 @@ function ribbon(rows, sides, closed = true) { // rows: [y, x, rx, rz]
 // lunghezza 1 lungo +Y, punta curvata verso +X; k = spessore/lunghezza
 const SHAPES = {
   hair: (k) => ribbon([[0, 0, .5, .5], [.4, .035, .42, .42], [.75, .13, .28, .28], [1, .25, .03, .03]].map(([y, c, a, b]) => [y, c, a * k, b * k]), 4),
+  blunt: (k) => ribbon([[0, 0, .5, .5], [.5, .02, .52, .52], [.9, .05, .52, .52], [1, .06, .34, .34]].map(([y, c, a, b]) => [y, c, a * k, b * k]), 5),
   spat: (k) => ribbon([[0, 0, .3, .3], [.45, .03, .26, .3], [.75, .09, .24, .6], [.93, .15, .22, 1.15], [1, .18, .1, .9]].map(([y, c, a, b]) => [y, c, a * k, b * k]), 6),
   scale: () => { // conchiglia a goccia: attaccata per la punta (origine), libera e rialzata verso +X; velo translucido e costole che convergono sulla punta
     const p = [], ix = [], co = [], R = 6, S = 40, A = rad(54);
