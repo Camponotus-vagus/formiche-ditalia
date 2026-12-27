@@ -1,12 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { getLang, type Lang } from '../i18n';
 import AnatomyViewer3D from './AnatomyViewer3D';
-
-interface AnatomyTerm {
-  id: string;
-  label_it: string;
-  label_en: string;
-}
+import { ANATOMY_REGIONS, type AnatomyTerm } from '../data/anatomy-terms';
 
 interface KeyCharacter {
   name_it: string;
@@ -23,78 +18,16 @@ interface BodyRegion {
   characters: KeyCharacter[];
 }
 
-const REGIONS: BodyRegion[] = [
-  {
-    id: 'head',
-    label_it: 'Capo',
-    label_en: 'Head',
-    terms: [
-      { id: 'antenna', label_it: 'Antenna', label_en: 'Antenna' },
-      { id: 'antennal-club', label_it: 'Clava antennale', label_en: 'Antennal club' },
-      { id: 'antennal-socket', label_it: 'Torulo antennale', label_en: 'Antennal socket' },
-      { id: 'clypeus', label_it: 'Clipeo', label_en: 'Clypeus' },
-      { id: 'clypeal-socket', label_it: 'Fossetta clipeale', label_en: 'Clypeal socket' },
-      { id: 'compound-eye', label_it: 'Occhio composto', label_en: 'Compound eye' },
-      { id: 'frontal-carina', label_it: 'Carena frontale', label_en: 'Frontal carina' },
-      { id: 'frontal-lobe', label_it: 'Lobo frontale', label_en: 'Frontal lobe' },
-      { id: 'frontal-triangle', label_it: 'Triangolo frontale', label_en: 'Frontal triangle' },
-      { id: 'funiculus', label_it: 'Funicolo', label_en: 'Funiculus' },
-      { id: 'mandible', label_it: 'Mandibola', label_en: 'Mandible' },
-      { id: 'labial-palp', label_it: 'Palpo labiale', label_en: 'Labial palp' },
-      { id: 'maxillary-palp', label_it: 'Palpo mascellare', label_en: 'Maxillary palp' },
-      { id: 'ocelli', label_it: 'Ocelli', label_en: 'Ocelli' },
-      { id: 'scape', label_it: 'Scapo', label_en: 'Scape' },
-      { id: 'scrobe', label_it: 'Scrobo antennale', label_en: 'Scrobe' },
-    ],
-    characters: [],
-  },
-  {
-    id: 'mesosoma',
-    label_it: 'Mesosoma (torace)',
-    label_en: 'Mesosoma (thorax)',
-    terms: [
-      { id: 'mesosoma', label_it: 'Mesosoma', label_en: 'Mesosoma' },
-      { id: 'pronotum', label_it: 'Pronoto', label_en: 'Pronotum' },
-      { id: 'mesonotum', label_it: 'Mesonoto', label_en: 'Mesonotum' },
-      { id: 'metanotum', label_it: 'Metanoto', label_en: 'Metanotum' },
-      { id: 'metanotal-impression', label_it: 'Impressione metanotale', label_en: 'Metanotal impression' },
-      { id: 'propodeum', label_it: 'Propodeo', label_en: 'Propodeum' },
-      { id: 'propodeal-spine', label_it: 'Spina propodeale', label_en: 'Propodeal spine' },
-      { id: 'propodeal-lobe', label_it: 'Lobo propodeale', label_en: 'Propodeal lobe' },
-      { id: 'metapleural-gland', label_it: 'Orifizio ghiandola metapleurale', label_en: 'Orifice of metapleural gland' },
-      { id: 'apical-spur', label_it: 'Sperone apicale della tibia', label_en: 'Apical spur of tibia' },
-    ],
-    characters: [],
-  },
-  {
-    id: 'waist',
-    label_it: 'Vita (peziolo)',
-    label_en: 'Waist (petiole)',
-    terms: [
-      { id: 'petiole', label_it: 'Peziolo', label_en: 'Petiole' },
-      { id: 'postpetiole', label_it: 'Postpeziolo', label_en: 'Postpetiole' },
-    ],
-    characters: [],
-  },
-  {
-    id: 'gaster',
-    label_it: 'Gastro',
-    label_en: 'Gaster',
-    terms: [
-      { id: 'gaster', label_it: 'Gastro', label_en: 'Gaster' },
-      { id: 'cloacal-orifice', label_it: 'Orifizio cloacale', label_en: 'Cloacal orifice' },
-      { id: 'sting', label_it: 'Pungiglione', label_en: 'Sting' },
-    ],
-    characters: [],
-  },
-];
+const REGIONS: BodyRegion[] = ANATOMY_REGIONS.map(r => ({ ...r, characters: [] }));
 
 // Colors for each region
 const REGION_COLORS: Record<string, { bg: string; border: string; text: string; activeBg: string }> = {
   head: { bg: 'bg-emerald-50', border: 'border-emerald-200', text: 'text-emerald-800', activeBg: 'bg-emerald-100' },
   mesosoma: { bg: 'bg-sky-50', border: 'border-sky-200', text: 'text-sky-800', activeBg: 'bg-sky-100' },
+  legs: { bg: 'bg-violet-50', border: 'border-violet-200', text: 'text-violet-800', activeBg: 'bg-violet-100' },
   waist: { bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-800', activeBg: 'bg-amber-100' },
   gaster: { bg: 'bg-rose-50', border: 'border-rose-200', text: 'text-rose-800', activeBg: 'bg-rose-100' },
+  integument: { bg: 'bg-stone-50', border: 'border-stone-200', text: 'text-stone-800', activeBg: 'bg-stone-200' },
 };
 
 // Which body region each term is filed under, derived from REGIONS so the two
@@ -122,7 +55,7 @@ export default function AnatomyExplorer({ characters = [] }: Props) {
   // Map body_region from characters data to our region ids
   const regionMap: Record<string, string> = {
     head: 'head', thorax: 'mesosoma', petiole: 'waist', gaster: 'gaster',
-    legs: 'mesosoma', antennae: 'head',
+    legs: 'legs', antennae: 'head',
   };
 
   // Enrich regions with characters from the key
@@ -265,7 +198,6 @@ export default function AnatomyExplorer({ characters = [] }: Props) {
         <AnatomyViewer3D
           activeTerm={activeTerm}
           onTermChange={handleViewerTerm}
-          modelBaseUrl="/models/anatomy/"
           lang={lang}
         />
       </div>

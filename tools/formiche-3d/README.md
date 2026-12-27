@@ -5,6 +5,7 @@ Pagina di prova, separata dal sito pubblico: otto operaie generate interamente d
 - `js/gen.js`: generatore (superfici per sezioni, arti, occhi, peli e squame, ombre di contatto, microscultura).
 - `js/pezzi.js`: zampe, antenne, mandibole e agganci comuni.
 - `js/species.js`: le tre specie del pilota e l'elenco completo; `js/generi.js`: *Messor capitatus*, *Formica sanguinea*, *Cataglyphis italica*, *Temnothorax unifasciatus*, *Ponera coarctata*. Le sezioni sono ricalcate in pixel sulle foto AntWeb e convertite in millimetri con la barra di scala.
+- `js/costruisci.js`: dalla descrizione di una formica alla scena three.js.
 - `js/viewer.js`, `index.html`: visualizzatore, viste, confronto con la foto, specie in scala.
 - `foto/`: copie delle foto AntWeb già usate dal sito (antweb1060047, antweb1060020, casent0280693, antweb1041822, casent0173153, casent0173188, casent0172740) e, per *Cataglyphis*, casent0102115 (non presente sul sito).
 
@@ -12,7 +13,9 @@ Pagina di prova, separata dal sito pubblico: otto operaie generate interamente d
 
 ## Pagina di anatomia (`anatomia.html`)
 
-Due nuovi modelli pensati per sostituire i GLB dell'attuale pagina di anatomia del sito, che per ora non è stata toccata.
+I due modelli della pagina di anatomia del sito, qui in versione di prova.
+
+Il sito usa copie di `gen.js`, `pezzi.js`, `generi.js`, `anatomia.js` e `studio.js`, in `formiche-ditalia/src/lib/formiche-3d/`: si modificano qui e si copiano con `./copia-nel-sito.sh` (`--controlla` segnala le differenze). I file `.ts` di quella cartella sono invece solo del sito: `prepara.ts` calcola il modello, `operaio.ts` lo fa in un web worker, `motore.ts` lo mostra. I nomi italiani e inglesi dei termini stanno in `formiche-ditalia/src/data/anatomy-terms.ts`; chi aggiunge un termine deve scriverlo lì e in `js/anatomia-viewer.js`.
 
 - `js/anatomia.js`: *Tetramorium moravicum* (Myrmicinae) e l'elenco dei due modelli; *Formica sanguinea* (Formicinae) usa `formica(q, true)` in `js/generi.js`, versione con placche del mesosoma, fossette, orifizi, palpi e zampe dettagliate.
 - `terms`: per ogni termine, le parti o le zone che si accendono e l'inquadratura. Ai 31 termini della pagina del sito se ne aggiungono 24 (bocca, fianchi, zampe, clipeo, peziolo, gastro, peli): 55 in tutto, 45 su un modello e 51 sull'altro. `peli` accende setole o pubescenza invece di una zona; `quadro` dà l'inquadratura.

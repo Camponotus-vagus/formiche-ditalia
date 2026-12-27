@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildAnt } from './species.js';
+import { costruisci } from './costruisci.js';
 import { ANATOMIA } from './anatomia.js';
 import { studio } from './studio.js';
 
@@ -44,7 +44,7 @@ function paint() {
 const cache = {};
 function get(k) {
   if (cache[k]) return cache[k];
-  const o = buildAnt(k, Q, ANATOMIA[k]), { ant: A, terms } = o, n = A.pid.length, conta = {};
+  const o = costruisci(ANATOMIA[k], Q), { ant: A, terms } = o, n = A.pid.length, conta = {};
   for (const l of A.lenses) conta[l.part] = (conta[l.part] || 0) + 1;
   const occhi = Object.keys(A.parts).filter((p) => p.startsWith('eye'));
   o.di = new Int16Array(n).fill(-1); o.ids = Object.keys(terms); const area = [];
