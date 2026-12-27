@@ -245,7 +245,7 @@ export function buildAnt(id, quality = 1, spec = SPECIES[id]) {
   if (A.idxF.length) group.add(foamMesh(A, geo, 46));
   let hairs = 0, tris = (A.idx.length + A.idxF.length) / 3;
   const thin = quality < .6 ? 2 : 1;
-  for (const [k, l] of Object.entries(A.hairs)) { const li = k.startsWith('hair') && l.length > 1500 && thin > 1 ? l.filter((_, i) => i % thin === 0) : l; const m = furMesh(k, li); group.add(m); hairs += li.length; tris += li.length * m.geometry.index.count / 3; }
+  for (const [k, l] of Object.entries(A.hairs)) { const li = k.startsWith('hair') && l.length > 1500 && thin > 1 ? l.filter((_, i) => i % thin === 0) : l; const m = furMesh(k, li); m.userData.peli = li; group.add(m); hairs += li.length; tris += li.length * m.geometry.index.count / 3; }
   if (A.lenses.length) { const m = lensMesh(A.lenses); m.name = 'lenti'; group.add(m); tris += A.lenses.length * m.geometry.index.count / 3; }
   group.position.y = -ground;
   const b = geo.boundingBox;

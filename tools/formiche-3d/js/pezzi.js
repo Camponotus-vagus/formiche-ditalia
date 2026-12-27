@@ -43,8 +43,10 @@ export function leg(A, i, s, o) {
     A.limb(`tar${j}${n}`, p, e, V ? [[0, r * .15], [.08, r * .21], [.5, r * (j ? .25 : .24)], [.88, r * (j ? .33 : .3)], [1, r * .27]] : [[0, r * .2], [.15, r * .27], [.85, r * (j ? .31 : .28)], [1, r * .24]], { ...L, col: o.tcol || o.col, nv: 10, nu: 8, nc: 3, noBall: true });
     p = e;
   });
+  if (o.fine) A.limb(`arol${n}`, add(p, ta, r * .1), add(p, ta, r * .5), [[0, r * .1, r * .1], [.6, r * .1, r * .17], [1, r * .05, r * .1]], { col: () => [.3, .2, .1], nv: 10, nu: 6, noBall: true });
   for (const q of [1, -1]) {
     const v = cross(ta, [0, 1, 0]), m = add(add(p, ta, r * .45), v, q * r * .22), e = add(add(p, ta, r * .75), v, q * r * .34); m[1] += r * .1; e[1] = o.ground;
+    if (o.fine) { A.limb(`clawA${n}${q}`, p, e, [[0, r * .13], [.5, r * .095], [.85, r * .05], [1, r * .01]], { col: o.tcol || o.col, nv: 10, nu: 14, nc: 3, bow: r * .13, up: v.map((c, i) => c * q * .6 + (i === 1 ? .8 : 0)), noBall: true }); continue; }
     A.limb(`clawA${n}${q}`, p, m, [[0, r * .12], [1, r * .09]], { col: o.tcol || o.col, nv: 6, nu: 3, nc: 2, noBall: true });
     A.limb(`clawB${n}${q}`, m, e, [[0, r * .09], [1, r * .012]], { col: o.tcol || o.col, nv: 6, nu: 3, nc: 2, noBall: true });
   }
@@ -73,6 +75,7 @@ export function mandible(A, s, M, outer, inner, th, opt, teeth) {
     inner = inner.map((p, i) => { const q = g(p), w = Math.min(1, i / 2); return p.map((v, j) => v + (q[j] - v) * w); }); outer = outer.map(g); teeth = teeth.map(([p, q, r], i) => [g(p), g(i ? add(p, sub(q, p), opt.denti || 1.5) : q), r * (i ? 1.15 : 1)]);
   }
   const n = s > 0 ? 'S' : 'D', z = (p) => [p[0], p[1], p[2] * s];
+  (A.mast ||= {})[s] = teeth.map(([p]) => z(p)).map((p) => [p[0], p[2]]); // linea dei denti, per evidenziare il margine masticatorio
   const st = outer.map((o, i) => { const a = z(o), b = z(inner[i]), m = i + 1 < outer.length ? i + 1 : i, l = m === i ? i - 1 : i;
     const ax = sub(add(outer[m], inner[m]), add(outer[l], inner[l])); return { a, b, d: unit(cross(z(ax), sub(a, b))).map((v) => v * s), h: th[i], e: 2.2 }; });
   A.loft('mand' + n, st, { M, nu: 30, nv: 28, nc: 5, cap: [th[0] * .5, th[th.length - 1] * .5], ...opt });

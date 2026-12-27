@@ -219,7 +219,7 @@ export class Ant {
           if (gap) { if (kept.some((o) => len(sub(o, p)) < gap)) continue; kept.push(p); }
           let d = x.map((c) => c * ds); if (lat) d = add(d, [0, 0, Math.sign(p[2])], lat);
           d = add(d, [R() - 0.5, R() - 0.5, R() - 0.5], rnd); d = unit(sub(d, n.map((c) => c * dot(d, n))));
-          out.push({ p, n, d, l: L[0] + (L[1] - L[0]) * R(), w, i: rad(incl + (R() - 0.5) * 2 * jit), k: rad(tilt * (.7 + .6 * R())), c: col });
+          out.push({ p, n, d, l: L[0] + (L[1] - L[0]) * R(), w, i: rad(incl + (R() - 0.5) * 2 * jit), k: rad(tilt * (.7 + .6 * R())), c: col, pz: nm, incl });
         }
       }
     }

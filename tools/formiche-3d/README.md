@@ -15,9 +15,10 @@ Pagina di prova, separata dal sito pubblico: otto operaie generate interamente d
 Due nuovi modelli pensati per sostituire i GLB dell'attuale pagina di anatomia del sito, che per ora non è stata toccata.
 
 - `js/anatomia.js`: *Tetramorium moravicum* (Myrmicinae) e l'elenco dei due modelli; *Formica sanguinea* (Formicinae) usa `formica(q, true)` in `js/generi.js`, versione con placche del mesosoma, fossette, orifizi, palpi e zampe dettagliate.
-- `terms`: per ogni termine, le parti o le zone che si accendono e l'inquadratura. Sono gli stessi 31 termini della pagina del sito, 23 su un modello e 27 sull'altro.
+- `terms`: per ogni termine, le parti o le zone che si accendono e l'inquadratura. Ai 31 termini della pagina del sito se ne aggiungono 24 (bocca, fianchi, zampe, clipeo, peziolo, gastro, peli): 55 in tutto, 45 su un modello e 51 sull'altro. `peli` accende setole o pubescenza invece di una zona; `quadro` dà l'inquadratura.
 - `js/anatomia-viewer.js`: elenco dei termini, evidenziazione, tocco sul modello.
 - Accentuati perché si vedano: spine e lobi propodeali, sperone apicale, fossette clipeali, orifizi, denti. Mandibole aperte di 15 gradi apposta.
+- Bocca (`apparato`, `scava` in `generi.js`): cavità scavata nella superficie del capo, labbro superiore, mascelle e labbro inferiore. Forme schematiche e parti divaricate per mostrarle; nelle foto non si vedono.
 - Stimati: apparato boccale, palpi, pungiglione, acidoporo, orifizio metapleurale di *Tetramorium*, confine dorsale tra pronoto e mesonoto di *Tetramorium* (nella foto non c'è una sutura visibile), ventre, posa.
 
 Per provarla: `npx serve tools/formiche-3d` (servono i moduli ES, quindi non basta aprire il file).

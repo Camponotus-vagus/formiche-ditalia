@@ -6,10 +6,12 @@ import { studio } from './studio.js';
 
 // stessi termini e stesso ordine della pagina di anatomia del sito
 const REGIONI = [
-  ['Capo', { antenna: 'Antenna', 'antennal-club': 'Clava antennale', 'antennal-socket': 'Torulo antennale', clypeus: 'Clipeo', 'clypeal-socket': 'Fossetta clipeale', 'compound-eye': 'Occhio composto', 'frontal-carina': 'Carena frontale', 'frontal-lobe': 'Lobo frontale', 'frontal-triangle': 'Triangolo frontale', funiculus: 'Funicolo', mandible: 'Mandibola', 'labial-palp': 'Palpo labiale', 'maxillary-palp': 'Palpo mascellare', ocelli: 'Ocelli', scape: 'Scapo', scrobe: 'Scrobo antennale' }],
-  ['Mesosoma', { mesosoma: 'Mesosoma', pronotum: 'Pronoto', mesonotum: 'Mesonoto', metanotum: 'Metanoto', 'metanotal-impression': 'Impressione metanotale', propodeum: 'Propodeo', 'propodeal-spine': 'Spina propodeale', 'propodeal-lobe': 'Lobo propodeale', 'metapleural-gland': 'Orifizio ghiandola metapleurale', 'apical-spur': 'Sperone apicale della tibia' }],
-  ['Vita', { petiole: 'Peziolo', postpetiole: 'Postpeziolo' }],
-  ['Gastro', { gaster: 'Gastro', 'cloacal-orifice': 'Orifizio cloacale', sting: 'Pungiglione' }],
+  ['Capo', { antenna: 'Antenna', 'antennal-club': 'Clava antennale', 'antennal-socket': 'Torulo antennale', clypeus: 'Clipeo', 'clypeal-margin': 'Margine anteriore del clipeo', 'clypeal-ridge': 'Cresta laterale del clipeo', 'clypeal-socket': 'Fossetta clipeale', 'compound-eye': 'Occhio composto', 'frontal-carina': 'Carena frontale', 'frontal-lobe': 'Lobo frontale', 'frontal-triangle': 'Triangolo frontale', funiculus: 'Funicolo', mandible: 'Mandibola', 'masticatory-margin': 'Margine masticatorio', 'buccal-cavity': 'Cavità boccale', labrum: 'Labbro superiore (labrum)', maxilla: 'Mascella (maxilla)', labium: 'Labbro inferiore (labium)', 'labial-palp': 'Palpo labiale', 'maxillary-palp': 'Palpo mascellare', ocelli: 'Ocelli', scape: 'Scapo', scrobe: 'Scrobo antennale', gena: 'Guancia (gena)', 'occipital-margin': 'Margine posteriore del capo' }],
+  ['Mesosoma', { mesosoma: 'Mesosoma', pronotum: 'Pronoto', mesonotum: 'Mesonoto', metanotum: 'Metanoto', 'metanotal-impression': 'Impressione metanotale', mesopleuron: 'Mesopleura', metapleuron: 'Metapleura', propodeum: 'Propodeo', 'propodeal-spiracle': 'Stigma (spiracolo) propodeale', 'propodeal-spine': 'Spina propodeale', 'propodeal-lobe': 'Lobo propodeale', 'metapleural-gland': 'Orifizio ghiandola metapleurale' }],
+  ['Zampe', { coxa: 'Coxa', trochanter: 'Trocantere', femur: 'Femore', tibia: 'Tibia', 'apical-spur': 'Sperone apicale della tibia', tarsus: 'Tarso', claws: 'Unghie' }],
+  ['Vita', { petiole: 'Peziolo', peduncle: 'Peduncolo del peziolo', 'petiolar-node': 'Nodo o squama del peziolo', postpetiole: 'Postpeziolo' }],
+  ['Gastro', { gaster: 'Gastro', 'first-tergite': 'Primo tergite del gastro', 'first-sternite': 'Primo sternite del gastro', 'cloacal-orifice': 'Orifizio cloacale (acidoporo)', sting: 'Pungiglione' }],
+  ['Tegumento', { setae: 'Setole erette', pubescence: 'Pubescenza' }],
 ];
 const NOMI = Object.assign({}, ...REGIONI.map((r) => r[1]));
 
@@ -48,22 +50,24 @@ function get(k) {
   o.di = new Int16Array(n).fill(-1); o.ids = Object.keys(terms); const area = [];
   // vertici di ogni termine: servono per il clic, per l'inquadratura e per evidenziare
   o.sel = o.ids.map((id) => {
-    const t = terms[id], on = { ...t.on }, out = [];
+    const t = terms[id], on = { ...(t.on || t.quadro) }, out = [];
     if (t.eyes) for (const e of occhi) if ((conta[e] > 20) === (t.eyes === 'grandi')) on[e] = 1;
-    t.parti = on;
-    for (const [nome, f] of Object.entries(on)) { const P = A.parts[nome]; if (!P) throw new Error('pezzo mancante: ' + nome); for (let i = 0; i < P.R * P.nv; i++) { const v = f === 1 ? 1 : f(P.local[i], P.ln[i]); if (v > .02) out.push(P.base + i, v); } }
+    t.parti = t.on ? on : {};
+    for (const [nome, f] of Object.entries(on)) { const P = A.parts[nome]; if (!P) throw new Error('pezzo mancante: ' + nome); for (let i = 0; i < P.R * P.nv; i++) { const v = f === 1 ? 1 : f(P.local[i], P.ln[i], P.S[(i / P.nv) | 0], ((i % P.nv) / P.nv) * Math.PI * 2); if (v > .02) out.push(P.base + i, v); } }
     area.push(out.length); return out;
   });
-  [...o.ids.keys()].sort((a, b) => area[b] - area[a]).forEach((j) => { const s = o.sel[j]; for (let i = 0; i < s.length; i += 2) if (s[i + 1] > .5) o.di[s[i]] = j; });
+  [...o.ids.keys()].filter((j) => terms[o.ids[j]].on).sort((a, b) => area[b] - area[a]).forEach((j) => { const s = o.sel[j]; for (let i = 0; i < s.length; i += 2) if (s[i + 1] > .5) o.di[s[i]] = j; });
   o.lenti = o.group.getObjectByName('lenti');
   return (cache[k] = o);
 }
 function evidenzia(o, id) {
   const a = o.mesh.geometry.getAttribute('hl'), j = o.ids.indexOf(id); a.array.fill(0);
-  if (j >= 0) { const s = o.sel[j]; for (let i = 0; i < s.length; i += 2) a.array[s[i]] = s[i + 1]; }
+  if (j >= 0 && o.terms[id].on) { const s = o.sel[j]; for (let i = 0; i < s.length; i += 2) a.array[s[i]] = s[i + 1]; }
   a.needsUpdate = true;
   const on = j >= 0 ? o.ant && ANATOMIA[cur] && o.terms[id].parti : {}, c = new THREE.Color();
   if (o.lenti) { o.ant.lenses.forEach((l, i) => o.lenti.setColorAt(i, on[l.part] ? c.set('#d0142c') : c.setRGB(...l.c))); o.lenti.instanceColor.needsUpdate = true; }
+  const pl = j >= 0 && o.terms[id].peli; // setole o pubescenza: si colorano i singoli peli
+  for (const m of o.group.children) { const l = m.userData.peli; if (!l || !(pl || m.userData.rossi)) continue; l.forEach((h, i) => m.setColorAt(i, pl && pl(h) ? c.setRGB(1.6, .02, .05) : c.setRGB(...h.c))); m.instanceColor.needsUpdate = true; m.userData.rossi = !!pl; }
   const u = o.mesh.material.userData.mark; if (u) u.value = j >= 0 ? 1 : 0; o.acceso = j >= 0 ? 1 : 0;
 }
 
@@ -74,7 +78,7 @@ const dist = (r) => r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Mat
 function posa() {
   const o = cache[cur];
   if (!term) { const b = o.box, c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()); return { q: c, dir: dirv(48, 25), d: dist(s.x * (camera.aspect < 1 ? .47 : .42)) }; }
-  const t = o.terms[term], s = o.sel[o.ids.indexOf(term)], P = o.ant.pos, b = new THREE.Box3(), v = new THREE.Vector3(), pz = t.solo && Object.values(o.ant.parts).filter((p) => p.name.endsWith(t.solo)).map((p) => p.id);
+  const t = o.terms[term], s = o.sel[o.ids.indexOf(term)], P = o.ant.pos, b = new THREE.Box3(), v = new THREE.Vector3(), pz = t.solo && Object.values(o.ant.parts).filter((p) => t.solo.test(p.name)).map((p) => p.id);
   for (let i = 0; i < s.length; i += 2) { const k = s[i]; if (s[i + 1] < .5 || (t.lato && P[k * 3 + 2] < 0) || (pz && !pz.includes(o.ant.pid[k]))) continue; b.expandByPoint(v.set(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]).add(o.group.position)); }
   const r = b.getSize(v).length() / 2; return { q: b.getCenter(new THREE.Vector3()), dir: dirv(...t.cam), d: Math.max(.35, dist(r * 1.12 * (t.k || 1.2))) };
 }
