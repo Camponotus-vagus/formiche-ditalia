@@ -117,7 +117,7 @@ function stato(nota) {
   $('#nome').textContent = term ? NOMI[term] : ANATOMIA[cur].name; $('#sotto').textContent = term ? ANATOMIA[cur].name : 'Tocca una parte o scegli un termine'; $('#nota').textContent = nota; $('#nota').hidden = !nota;
   $('#nome').classList.toggle('specie', !term);
   document.querySelectorAll('[data-t]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === term)); document.querySelectorAll('[data-m]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === cur));
-  try { history.replaceState(null, '', '#' + cur + (term ? '/' + term : '')); } catch { /* vista incorporata */ }
+  try { history.replaceState(null, '', '#' + cur + (term ? '-' + term : '')); } catch { /* vista incorporata */ }
 }
 const ray = new THREE.Raycaster(); let giu = null;
 function sotto(e) { const r = renderer.domElement.getBoundingClientRect(), o = cache[cur]; ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera); const h = ray.intersectObject(o.mesh, false)[0]; return h ? o.ids[o.di[h.face.a]] ?? null : null; }
@@ -141,6 +141,6 @@ function size() { const w = stage.clientWidth, h = stage.clientHeight; if (!w ||
 new ResizeObserver(() => { size(); if (cur && !anim && !touched) vai(true); }).observe(stage);
 new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
 
-const [hm, ht] = location.hash.slice(1).split('/');
+const [hm, ht] = (location.hash.slice(1).match(/^(\w+)-?(.*)$/) || []).slice(1);
 occupato(() => { paint(); size(); const k = KEYS.includes(hm) ? hm : KEYS[0]; get(k); modello(k, true); term = ht && cache[k].terms[ht] ? ht : null; evidenzia(cache[k], term); stato(''); vai(true); setTimeout(() => KEYS.forEach(get), 1200); });
 window.anat = { THREE, scene, camera, controls, renderer, get, scegli, KEYS, foto: (k, id) => { get(k); modello(k, true); term = id; evidenzia(cache[k], id); stato(''); vai(false); if (anim) { passo(1); anim = null; } disegna(); return renderer.domElement.toDataURL('image/jpeg', .93); } };
