@@ -19,17 +19,28 @@ export function leg(A, i, s, o) {
   const u = unit(sub(t, c2)), cosA = clamp((F * F + D * D - B * B) / (2 * F * D), -1, 1), up = unit(sub([0, 1, 0], u.map((v) => v * u[1])));
   const k = add(add(c2, u, F * cosA), up, F * Math.sqrt(1 - cosA * cosA));
   const L = { col: o.col, sc: o.sc, nv: o.nv || 16 };
-  const rc = r * (o.cr || 1);
+  const rc = r * (o.cr || 1), V = o.fine, jt = (N) => (p, S, g, n) => mix(o.col(p, S, g, n), V.joint, .75 * Math.max(smooth(.35, 0, S), smooth(N - .3, N, S))); // articolazioni più scure
+  if (V) {
+    A.limb('coxa' + n, c0, c1, [[0, rc * 1.12, rc * .95], [.12, rc * 1.36, rc * 1.12], [.35, rc * 1.38, rc * 1.12], [.65, rc * 1.08, rc * .9], [.86, rc * .76, rc * .7], [.94, rc * .7, rc * .64], [1, rc * .74, rc * .66]], { ...L, nv: 26, nu: 34, bow: o.cox * .05, up: dirz([1, 0, .2]), col: (p, S) => mix(o.col(p), V.joint, .7 * smooth(4.4, 5.6, S)), axis: () => unit(sub(c1, c0)) });
+    A.limb('troc' + n, c1, c2, [[0, r * .46], [.2, r * .6, r * .54], [.62, r * .66, r * .58], [.9, r * .52], [1, r * .48]], { ...L, nv: 18, nu: 14, col: jt(4) });
+    A.limb('fem' + n, c2, k, [[0, r * .46, r * .4], [.08, r * .62, r * .52], [.22, r * .9, r * .74], [.45, r * (o.fat || 1.05), r * .84], [.72, r * .86, r * .7], [.9, r * .6, r * .52], [.965, r * .62, r * .56], [1, r * .54, r * .5]], { ...L, nv: 22, nu: 40, bow: F * .025, col: jt(7) });
+    A.limb('tib' + n, k, t, [[0, r * .36, r * .34], [.035, r * .48, r * .42], [.1, r * .4, r * .36], [.3, r * .5, r * .42], [.62, r * (o.tibFat || .64), r * .5], [.88, r * .58, r * .48], [.97, r * .56, r * .5], [1, r * .44, r * .4]], { ...L, nv: 20, nu: 40, bow: B * .015, col: jt(7) });
+  } else {
   A.limb('coxa' + n, c0, c1, [[0, rc * 1.25, rc * 1.15], [.35, rc * 1.4, rc * 1.3], [.75, rc * 1.0, rc * .95], [1, r * .62]], { ...L, nu: 14 });
   A.limb('troc' + n, c1, c2, [[0, r * .55], [.5, r * .68], [1, r * .5]], { ...L, nu: 8 });
   A.limb('fem' + n, c2, k, [[0, r * .5, r * .42], [.12, r * .72, r * .6], [.4, r * (o.fat || 1.05), r * .82], [.75, r * .88, r * .7], [.93, r * .66, r * .56], [1, r * .56, r * .5]], { ...L, nu: 26, bow: F * .025 });
   A.limb('tib' + n, k, t, [[0, r * .38, r * .36], [.05, r * .5, r * .44], [.14, r * .42, r * .4], [.55, r * (o.tibFat || .64), r * .5], [.9, r * .56, r * .48], [1, r * .44]], { ...L, nu: 26, bow: B * .015 });
+  }
   const td = unit(sub(t, k)), back = unit(add(td, unit(sub([0, -1, 0], td.map((v) => v * -td[1]))), .35));
-  if (o.spur !== 0) A.limb('spur' + n, add(t, td, -r * .3), add(add(t, td, -r * .3), i ? back : unit(add(back, out, -.4)), W * .13), [[0, r * .14], [.6, r * .09], [1, r * .015]], { ...L, nv: 6, nu: 4, nc: 2, noBall: true });
+  if (V) { // sperone apicale: pettinato e ricurvo sulla zampa anteriore, con cui la formica pulisce l'antenna
+    const S0 = add(t, td, -r * .35), sl = W * (i ? .16 : .3), sd = i ? back : unit(add(td, out, .55)), su = unit(sub([0, 1, 0], sd.map((v) => v * sd[1])));
+    A.limb('spur' + n, S0, add(S0, sd, sl), i ? [[0, r * .15, r * .13], [.5, r * .1, r * .09], [1, r * .012]] : [[0, r * .15, r * .13], [.3, r * .15, r * .09], [.65, r * .11, r * .06], [.9, r * .05, r * .03], [1, r * .012]], { ...L, col: V.spur || o.col, nv: 10, nu: 12, nc: 3, bow: i ? 0 : -sl * .16, noBall: true });
+    if (!i) for (let q = 1; q < 15; q++) { const h = .14 + q * .054, a = add(add(S0, sd, sl * h), su, -sl * .16 * 4 * h * (1 - h)); A.limb(`pett${q}${n}`, a, add(add(a, su, r * (.36 - .22 * h)), sd, r * .1), [[0, r * .03], [1, r * .006]], { col: V.spur || o.col, nv: 5, nu: 2, nc: 2, noBall: true }); }
+  } else if (o.spur !== 0) A.limb('spur' + n, add(t, td, -r * .3), add(add(t, td, -r * .3), i ? back : unit(add(back, out, -.4)), W * .13), [[0, r * .14], [.6, r * .09], [1, r * .015]], { ...L, nv: 6, nu: 4, nc: 2, noBall: true });
   let p = t; const seg = [.46, .19, .13, .08, .14], hy = [.3, .1, .03, 0, 0], ta = dirz(polar(az + (o.toe || 0), 0));
   seg.forEach((f, j) => {
     const e = add(p, ta, W * f); e[1] = o.ground + r * .22 + (lift - o.ground) * hy[j];
-    A.limb(`tar${j}${n}`, p, e, [[0, r * .2], [.15, r * .27], [.85, r * (j ? .31 : .28)], [1, r * .24]], { ...L, col: o.tcol || o.col, nv: 10, nu: 8, nc: 3, noBall: true });
+    A.limb(`tar${j}${n}`, p, e, V ? [[0, r * .15], [.08, r * .21], [.5, r * (j ? .25 : .24)], [.88, r * (j ? .33 : .3)], [1, r * .27]] : [[0, r * .2], [.15, r * .27], [.85, r * (j ? .31 : .28)], [1, r * .24]], { ...L, col: o.tcol || o.col, nv: 10, nu: 8, nc: 3, noBall: true });
     p = e;
   });
   for (const q of [1, -1]) {
@@ -55,7 +66,12 @@ export function antenna(A, s, o) {
 }
 
 /** Mandibola a lamina: outer/inner = margine esterno e interno [[x,y,z],...] in coordinate del capo. */
+/** opt.apri: gradi di apertura attorno all'articolazione, per mostrare i denti. */
 export function mandible(A, s, M, outer, inner, th, opt, teeth) {
+  if (opt.apri) { // ogni punto ruota attorno all'articolazione con il capo
+    const [hx, , hz] = outer[0], c = Math.cos(rad(opt.apri)), k = Math.sin(rad(opt.apri)), g = ([x, y, z]) => [hx + (x - hx) * c + (z - hz) * k, y, hz - (x - hx) * k + (z - hz) * c];
+    inner = inner.map((p, i) => { const q = g(p), w = Math.min(1, i / 2); return p.map((v, j) => v + (q[j] - v) * w); }); outer = outer.map(g); teeth = teeth.map(([p, q, r], i) => [g(p), g(i ? add(p, sub(q, p), opt.denti || 1.5) : q), r * (i ? 1.15 : 1)]);
+  }
   const n = s > 0 ? 'S' : 'D', z = (p) => [p[0], p[1], p[2] * s];
   const st = outer.map((o, i) => { const a = z(o), b = z(inner[i]), m = i + 1 < outer.length ? i + 1 : i, l = m === i ? i - 1 : i;
     const ax = sub(add(outer[m], inner[m]), add(outer[l], inner[l])); return { a, b, d: unit(cross(z(ax), sub(a, b))).map((v) => v * s), h: th[i], e: 2.2 }; });

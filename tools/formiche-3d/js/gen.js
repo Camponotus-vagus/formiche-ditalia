@@ -77,12 +77,13 @@ const spow = (x, p) => Math.sign(x) * Math.abs(x) ** p;
 export class Ant {
   constructor(quality = 1, seed = 7) {
     this.q = quality; this.rand = rng(seed);
-    this.pos = []; this.nor = []; this.col = []; this.scu = []; this.dir = []; this.ao = []; this.pid = []; this.idx = []; this.idxF = []; // idxF: triangoli del tessuto spongioso, con materiale proprio
+    this.pos = []; this.nor = []; this.col = []; this.scu = []; this.dir = []; this.ao = []; this.rug = []; this.pid = []; this.idx = []; this.idxF = []; // idxF: triangoli del tessuto spongioso, con materiale proprio
     this.parts = {}; this.balls = []; this.hairs = {}; this.lenses = []; this.np = 0;
   }
 
   /**
    * opt: nu,nv risoluzione; cap:[l0,l1] lunghezza delle calotte; warp(p,s,ang) deforma; disp(p,s,ang,n) sposta lungo la normale;
+   * rug(p,s,ang,n) [fase, intensità] di rughe parallele: una cresta per ogni unità di fase;
    * col(p,s,ang,n) colore lineare; sc(p,s,ang,n) [reticolo, strie, punteggiatura, opacità]; M matrice locale->corpo.
    */
   loft(name, st, opt = {}) {
@@ -144,7 +145,7 @@ export class Ant {
       v3.set(...P[i]).applyMatrix4(M); this.pos.push(v3.x, v3.y, v3.z);
       v3.set(...nn[i]).applyMatrix3(NM).normalize(); this.nor.push(v3.x, v3.y, v3.z);
       v3.set(...ax).applyMatrix3(NM).normalize(); this.dir.push(v3.x, v3.y, v3.z);
-      this.col.push(...c); this.scu.push(...k); this.pid.push(id);
+      this.col.push(...c); this.scu.push(...k); this.rug.push(...(opt.rug ? opt.rug(P[i], s, g, nn[i]) : [0, 0])); this.pid.push(id);
       this.ao.push(1 - 0.6 * clamp(-dd[i] / (opt.aoDepth || 0.03)));
     }
     for (let i = 0; i < R - 1; i++) for (let j = 0; j < nv; j++) {
@@ -186,14 +187,16 @@ export class Ant {
     const o = add(at.p, n, -bulge * sink), to = (u, v, h) => add(add(add(o, x, u), y, v), n, h);
     const st = []; for (let i = 0; i <= 14; i++) { const t = -Math.cos(0.12 + (2.9 * i) / 14), k = Math.sqrt(1 - t * t); st.push({ a: to(ra * t, 0, bulge * k * 0.97), b: to(ra * t, 0, -bulge * k * 0.97), d: y, h: rb * k, e: 2 }); }
     (this.eyes ||= []).push([at.p, Math.max(ra, rb) * 1.05]);
-    this.loft('eye' + this.np, st, { nu: 18, nv: 24, nc: 4, cap: [ra * 0.006, ra * 0.006], col: () => color.map((v) => v * 0.5), sc: () => [0, 0, 0, 0], noBall: true });
+    const part = 'eye' + this.np;
+    this.loft(part, st, { nu: 18, nv: 24, nc: 4, cap: [ra * 0.006, ra * 0.006], col: () => color.map((v) => v * 0.5), sc: () => [0, 0, 0, 0], noBall: true });
     const step = (2 * ra) / nAcross;
     for (let i = -nAcross; i <= nAcross; i++) for (let j = -nAcross; j <= nAcross; j++) {
       const u = (i + (j & 1) / 2) * step, v = j * step * 0.866, k = (u / ra) ** 2 + (v / rb) ** 2;
       if (k > 0.985) continue;
       const h = bulge * Math.sqrt(1 - k), m = unit(add(add(n.map((w) => (w * h) / (bulge * bulge)), x, u / (ra * ra)), y, v / (rb * rb)));
-      this.lenses.push({ p: to(u, v, h), n: m, r: step * 0.54, c: color });
+      this.lenses.push({ p: to(u, v, h), n: m, r: step * 0.54, c: color, part });
     }
+    return part;
   }
 
   /**
@@ -242,7 +245,7 @@ export class Ant {
   build() {
     const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n);
     g.setAttribute('position', F(this.pos, 3)); g.setAttribute('normal', F(this.nor, 3)); g.setAttribute('color', F(this.col, 3));
-    g.setAttribute('scu', F(this.scu, 4)); g.setAttribute('sdir', F(this.dir, 3)); g.setAttribute('occ', F(this.ao, 1));
+    g.setAttribute('scu', F(this.scu, 4)); g.setAttribute('sdir', F(this.dir, 3)); g.setAttribute('occ', F(this.ao, 1)); g.setAttribute('rug', F(this.rug, 2));
     g.setIndex(this.idx); g.computeBoundingBox();
     return g;
   }
@@ -259,24 +262,37 @@ vec4 noised(vec3 x){vec3 i=floor(x),w=fract(x),u=w*w*(3.-2.*w),du=6.*w*(1.-w);
  return vec4(k0+k1*u.x+k2*u.y+k3*u.z+k4*u.x*u.y+k5*u.y*u.z+k6*u.z*u.x+k7*u.x*u.y*u.z,
   du*vec3(k1+k4*u.y+k6*u.z+k7*u.y*u.z,k2+k5*u.z+k4*u.x+k7*u.z*u.x,k3+k6*u.x+k5*u.y+k7*u.x*u.y));}
 /* cella di Voronoi più vicina: xyz = p - centro, w = distanza */
+vec4 rete(vec3 p){vec3 i=floor(p),f=fract(p),m=vec3(0),m2=vec3(0);float a=9.,b=9.; // gradiente di una cresta tonda lungo i confini delle maglie, altezza in w
+  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z),r=g+.5+.38*sin(6.2831*fract(sin(vec3(dot(i+g,vec3(127.1,311.7,74.7)),dot(i+g,vec3(269.5,183.3,246.1)),dot(i+g,vec3(113.5,271.9,124.6))))*43758.5453))-f;float d=dot(r,r);if(d<a){b=a;m2=m;a=d;m=r;}else if(d<b){b=d;m2=r;}}
+  vec3 n=normalize(m2-m);float d=dot(.5*(m+m2),n),t=clamp(d/.24,0.,1.);return vec4(n*sin(3.14159*t)*step(d,.24),.5+.5*cos(3.14159*t));}
 vec4 cell(vec3 p){vec3 i=floor(p),f=fract(p),m=vec3(0);float b=9.;
  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z),r=f-g-(.18+.64*h33(i+g));float d=dot(r,r);if(d<b){b=d;m=r;}}
  return vec4(m,sqrt(b));}
 `;
 
 /** Cuticola: colore ai vertici, microscultura procedurale (reticolo fine, strie, punteggiatura) e luce che attraversa i bordi. */
-export function cuticle({ rough = 0.35, freq = [40, 20, 30], amp = [0.5, 0.6, 0.9], coat = 0.3, trans = 0, env = 1, wave = 1.5 }) {
+export function cuticle({ rough = 0.35, freq = [40, 20, 30], amp = [0.5, 0.6, 0.9], coat = 0.3, trans = 0, env = 1, wave = 1.5, vary = 0, rugH = 0, mark = false }) {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: rough, clearcoat: coat, clearcoatRoughness: 0.28, specularIntensity: 0.9, envMapIntensity: env });
+  if (mark) m.userData.mark = { value: 0 }; // prima della compilazione: serve già alla prima selezione
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uF: { value: new THREE.Vector3(...freq) }, uA: { value: new THREE.Vector3(...amp) }, uT: { value: trans }, uW: { value: wave } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 scu;attribute vec3 sdir;attribute float occ;varying vec4 vS;varying vec3 vD,vO,vN;varying float vAo;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=scu;vD=sdir;vO=position;vN=normal;vAo=occ;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uF,uA;uniform float uT,uW;uniform mat3 normalMatrix;varying vec4 vS;varying vec3 vD,vO,vN;varying float vAo;float gFade;' + NOISE)
+    Object.assign(s.uniforms, { uF: { value: new THREE.Vector3(...freq) }, uA: { value: new THREE.Vector3(...amp) }, uT: { value: trans }, uW: { value: wave }, uV: { value: vary }, uR: { value: rugH } });
+    if (mark) { s.uniforms.uM = m.userData.mark; s.uniforms.uMc = { value: new THREE.Color('#e8112d') }; }
+    const D = mark ? '#define EVIDENZA\n' : '';
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + D + 'attribute vec2 rug;varying vec2 vR;\n#ifdef EVIDENZA\nattribute float hl;varying float vH;\n#endif\nattribute vec4 scu;attribute vec3 sdir;attribute float occ;varying vec4 vS;varying vec3 vD,vO,vN;varying float vAo;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=scu;vD=sdir;vO=position;vN=normal;vAo=occ;vR=rug;\n#ifdef EVIDENZA\nvH=hl;\n#endif\n');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + D + 'varying vec2 vR;uniform float uV,uR;\n#ifdef EVIDENZA\nvarying float vH;uniform float uM;uniform vec3 uMc;\n#endif\nuniform vec3 uF,uA;uniform float uT,uW;uniform mat3 normalMatrix;varying vec4 vS;varying vec3 vD,vO,vN;varying float vAo;float gFade;' + NOISE)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
         vec3 dO=fwidth(vO);float px=max(dO.x,max(dO.y,dO.z));
         float mott=noised(vO*uF.x*.12).x;diffuseColor.rgb*=.86+.28*mott;
-        vec3 gr=vec3(0);gFade=0.;
+        vec3 gR=vec3(0);if(vR.y>.01){ // rughe parallele: pendenza calcolata, non per differenze tra pixel
+          vec4 n1=noised(vO*uF.y*.3),n2=noised(vO*uF.y*1.2),n3=noised(vO*uF.y*.8+7.);float ph=vR.x+(n1.x-.5)*.55+(n2.x-.5)*.22;
+          vec3 sx=dFdx(vO),sy=dFdy(vO),nn=normalize(vN),r1=cross(sy,nn),r2=cross(nn,sx);float dt=dot(sx,r1);
+          vec3 gp=(dFdx(vR.x)*r1+dFdy(vR.x)*r2)/(abs(dt)>1e-14?dt:1e-14)+n1.yzw*uF.y*.165+n2.yzw*uF.y*.264;
+          float k=(1.-smoothstep(.22,.6,fwidth(ph)))*vR.y,cs=cos(3.14159*ph),t=clamp((abs(cs)-.3)/.68,0.,1.),c=t*t*(3.-2.*t),am=.75+.5*n3.x;
+          gR=gp*(6.*t*(1.-t)/.68)*(-3.14159*sin(3.14159*ph)*sign(cs))*am*k*uR;diffuseColor.rgb*=mix(1.,.72+.5*c*am,k);}
+        vec3 gr=gR;gFade=uV*(noised(vO*uF.x*.05+3.).x+.5*noised(vO*uF.x*.3).x-.75);
         if(vS.x>.01){float k=1.-smoothstep(.25,.8,px*uF.x);if(k>0.){vec4 c=cell(vO*uF.x);gr-=c.xyz*smoothstep(.75,.35,c.w)*k*vS.x*uA.x*1.4;}gFade+=(1.-k)*vS.x*.12;}
+        if(vS.x<-.01){float k=1.-smoothstep(.25,.8,px*uF.x);if(k>0.){vec3 st=vec3(.72,1.15,1.15);vec4 c=rete((vO+.004*noised(vO*uF.x*.4).yzw)*uF.x*st);gr-=c.xyz*st*k*vS.x*uA.x*.9;diffuseColor.rgb*=1.-.35*k*vS.x*(c.w-.35);}gFade-=(1.-k)*vS.x*.12;} // negativo: rete di creste con maglie incavate
         if(vS.y>.01){float k=1.-smoothstep(.25,.8,px*uF.y);vec3 ax=normalize(vD),q=vO-ax*dot(vO,ax)*.9;vec4 w=noised(q*uF.y+noised(vO*uF.y*.2).x*uW);vec3 g=w.yzw-ax*dot(ax,w.yzw)*.9;gr+=g*k*vS.y*uA.y;diffuseColor.rgb*=mix(1.,.72+.5*w.x,k*vS.y);gFade+=(1.-k)*vS.y*.18;}
         if(vS.z>.01){float fz=vS.z>1.1?uF.z*.42:uF.z,k=1.-smoothstep(.3,.9,px*fz);vec4 c=cell(vO*fz);gr+=c.xyz*smoothstep(.72,.38,c.w)*k*vS.z*uA.z*1.4;diffuseColor.rgb*=max(.08,mix(1.,.62+.75*smoothstep(.1,.6,c.w),k*vS.z));gFade+=(1.-k)*vS.z*.25;}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+vS.w+gFade,.08,1.);')
@@ -288,9 +304,15 @@ export function cuticle({ rough = 0.35, freq = [40, 20, 30], amp = [0.5, 0.6, 0.
         #ifdef USE_CLEARCOAT
         clearcoatSpecularIndirect*=vAo*vAo;clearcoatSpecularDirect*=mix(1.,vAo,.5);
         #endif
-        {float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*uT*(.25+rim)*vAo;}`);
+        {float rim=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*uT*(.25+rim)*vAo;}`)
+      .replace('#include <opaque_fragment>', /* glsl */`
+        #ifdef EVIDENZA
+        {float w=clamp(vH,0.,1.),e=fwidth(vH)+.02,in1=smoothstep(.5-e,.5+e,w)*uM,lu=dot(outgoingLight,vec3(.3,.59,.11));
+         vec3 rosso=uMc*(.2+2.5*lu)+vec3(.9)*max(0.,lu-.32);outgoingLight=mix(outgoingLight*mix(1.,.72,uM),rosso,in1*.92);}
+        #endif
+        #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'cuticola';
+  m.customProgramCacheKey = () => 'cuticola' + mark;
   return m;
 }
 

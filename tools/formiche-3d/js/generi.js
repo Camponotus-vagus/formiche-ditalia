@@ -7,17 +7,26 @@ import { joint, ap, leg, legNames, antenna, mandible, cut, lip } from './pezzi.j
 const { add, unit } = vec;
 
 /** Sezioni del capo: [x, semilarghezza, alto, basso], x = 0 all'occipite e negativo verso la bocca. */
-const headRows = (rows, e) => rows.map(([x, h, t, b]) => ({ a: [x, t, 0], b: [x, b, 0], h, e }));
+export const headRows = (rows, e) => rows.map(([x, h, t, b]) => ({ a: [x, t, 0], b: [x, b, 0], h, e }));
 /** Squame del peziolo: dalla base alla cima, `a` sul davanti e `b` dietro. */
-const front = (x, z) => (p, n) => Math.hypot(p[0] - x, p[2] - z) + (n[1] < 0 ? 9 : 0);
-const side = (x, y, s) => (p) => Math.hypot(p[0] - x, p[1] - y) + (p[2] * s < 0 ? 9 : 0);
-const funNames = (n) => ['S', 'D'].flatMap((k) => Array.from({ length: n }, (_, j) => `fun${j}${k}`));
-const near = (p, c) => Math.hypot(p[0] - c[0], p[1] - c[1]);
-const spiracle = (p, c, r) => .32 * r * bell(near(p, c), r) - .5 * r * bell(near(p, c), r * .4);
-const ocelli = (A, x0, x1, z, r) => { for (const [x, y] of [[x0, 0], [x1, z], [x1, -z]]) A.eye(A.find('capo', front(x, y)), r, r, r * .6, 1, hex('#3a2c26'), 0, .45); };
-const palps = (A, H, at, s, L, r, col, dirs) => { let p = ap(H, [at[0], at[1], at[2] * s]); dirs.forEach((d, j) => { const e = add(p, unit([d[0], d[1], d[2] * s]), L); A.limb(`palpo${j}${s}`, p, e, [[0, r * .75], [.5, r], [1, r * .75]], { col, nv: 8, nu: 5, nc: 3, noBall: true }); p = e; }); };
-const CLUB = [[0, .5], [.08, .84], [.4, 1], [.68, .95], [.86, .72], [.96, .42], [1, .2]];
-const COX = [[-.3, -.9, .32], [.08, -.85, .5], [.36, -.8, .45]];
+export const front = (x, z) => (p, n) => Math.hypot(p[0] - x, p[2] - z) + (n[1] < 0 ? 9 : 0);
+export const side = (x, y, s) => (p) => Math.hypot(p[0] - x, p[1] - y) + (p[2] * s < 0 ? 9 : 0);
+export const funNames = (n) => ['S', 'D'].flatMap((k) => Array.from({ length: n }, (_, j) => `fun${j}${k}`));
+export const near = (p, c) => Math.hypot(p[0] - c[0], p[1] - c[1]);
+export const spiracle = (p, c, r) => .32 * r * bell(near(p, c), r) - .5 * r * bell(near(p, c), r * .4);
+export const ocelli = (A, x0, x1, z, r) => { for (const [x, y] of [[x0, 0], [x1, z], [x1, -z]]) A.eye(A.find('capo', front(x, y)), r, r, r * .6, 1, hex('#3a2c26'), 0, .45); };
+export const palps = (A, H, at, s, L, r, col, dirs) => { let p = ap(H, [at[0], at[1], at[2] * s]); dirs.forEach((d, j) => { const e = add(p, unit([d[0], d[1], d[2] * s]), L); A.limb(`palpo${j}${s}`, p, e, [[0, r * .75], [.5, r], [1, r * .75]], { col, nv: 8, nu: 5, nc: 3, noBall: true }); p = e; }); };
+/** Palpi labiali: più corti e più vicini alla linea mediana dei mascellari. */
+/** Base dei palpi: mascelle ai lati e labbro al centro, sotto la bocca (forma stimata). */
+export const labbro = (A, H, a, b, r, col) => {
+  for (const k of [1, -1]) A.limb('masc' + k, [a[0], a[1], r * .72 * k], [b[0], b[1], r * .62 * k], [[0, r * .3, r * .3], [.3, r * .55, r * .56], [.75, r * .5, r * .5], [1, r * .3, r * .26]], { M: H, col, nv: 18, nu: 14, sc: () => [.4, 0, 0, .1] });
+  A.limb('labbro', [a[0], a[1] - r * .12, 0], [b[0] - r * .3, b[1] - r * .16, 0], [[0, r * .3, r * .24], [.4, r * .5, r * .42], [.85, r * .42, r * .36], [1, r * .22, r * .2]], { M: H, col, nv: 18, nu: 14, sc: () => [.4, 0, 0, .1] });
+};
+export const palpiLab = (A, H, at, s, L, r, col, n = 4) => { let p = ap(H, [at[0], at[1], at[2] * s]); [[-.35, -.9, .1], [-.2, -.95, .12], [.15, -.95, .1], [.4, -.85, .05]].slice(0, n).forEach((d, j) => { const e = add(p, unit([d[0], d[1], d[2] * s]), L); A.limb(`labio${j}${s}`, p, e, [[0, r * .75], [.5, r], [1, r * .75]], { col, nv: 10, nu: 6, nc: 3, noBall: true }); p = e; }); };
+/** 1 dentro il poligono, 0 fuori, 0,5 sul bordo; w = larghezza della sfumatura. */
+export const dentro = (x, y, Q, w) => { let on = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [a, b] = Q[i], [c, d] = Q[j]; if ((b > y) !== (d > y) && x < ((c - a) * (y - b)) / (d - b) + a) on = !on; } const e = distPoly(x, y, [...Q, Q[0]]) / w; return .5 + (on ? .5 : -.5) * Math.min(1, e); };
+export const CLUB = [[0, .5], [.08, .84], [.4, 1], [.68, .95], [.86, .72], [.96, .42], [1, .2]];
+export const COX = [[-.3, -.9, .32], [.08, -.85, .5], [.36, -.8, .45]];
 
 /* ================================================================== Messor capitatus */
 export function messor(q) {
@@ -75,48 +84,61 @@ export function messor(q) {
 }
 
 /* ================================================================== Formica sanguinea */
-export function formica(q) {
-  const A = new Ant(q, 37), red = hex('#734327'), redD = hex('#4c2b1e'), hd = hex('#2c1b17'), gs = hex('#2b2520'), gsL = hex('#6a5a45'), lgc = hex('#4d2c1c'), silk = hex('#857861'), gold = hex('#cfae6a');
+/** an = versione per l'anatomia: placche del mesosoma, fossette, orifizi, zampe dettagliate e zone dei termini. */
+export function formica(q, an = false) {
+  const A = new Ant(q, 37), red = hex(an ? '#7c4a2a' : '#734327'), redD = hex(an ? '#45291e' : '#4c2b1e'), hd = hex('#2c1b17'), gs = hex('#2b2520'), gsL = hex('#6a5a45'), lgc = hex('#4d2c1c'), silk = hex('#857861'), gold = hex('#cfae6a');
   const S = tracer(175, 215, 165, 10), P = (x, y) => S(x, y);
   const prom = [[338, 74], [386, 148], [397, 190], [332, 232]].map((p) => P(...p)), metan = [[464, 140], [452, 165], [470, 215], [525, 280]].map((p) => P(...p)), mesp = [[402, 200], [446, 262]].map((p) => P(...p)), ov = [[P(340, 80)[0], .03], [P(352, 80)[0], .2], [P(385, 90)[0], .27], [P(425, 114)[0], .22], [P(455, 146)[0], .12]], spir = P(557, 198), low = [[230, 176], [325, 215]].map((p) => P(...p));
+  // solchi dei fianchi ricalcati sulla foto di profilo (solo versione anatomica)
+  const L = (a) => a.map((p) => P(...p)), sPro = L([[341, 82], [351, 104], [370, 128], [388, 150], [397, 180], [399, 206]]), sLow = L([[225, 168], [300, 203], [350, 218], [394, 213]]), sMes = L([[399, 206], [420, 236], [446, 268]]), sAnt = L([[391, 156], [420, 163], [440, 161], [452, 154]]), sMt = L([[450, 130], [453, 146]]), sMp = L([[464, 142], [482, 176], [492, 212]]), gl = P(590, 244);
+  const pleure = (p, n) => { const d = smooth(.12, .5, Math.abs(n[2])); return d * (-.011 * cut(p, sLow, .014) - .016 * cut(p, sMes, .018) - .009 * cut(p, sAnt, .015) + .02 * bell(near(p, P(345, 172)), .3) + .024 * bell(near(p, P(450, 215)), .2) - .05 * bell((p[0] - gl[0]) / 1.7 - (p[1] - gl[1]) * .3, .02) * bell(p[1] - gl[1], .035) + .02 * bell(Math.hypot((p[0] - gl[0]) / 1.5, p[1] - gl[1] - .055), .035)) - .013 * cut(p, sPro, .014) - .017 * cut(p, sMp, .017) * smooth(P(0, 215)[1], P(0, 170)[1], p[1]) - .01 * cut(p, sMt, .012) + .028 * bell(near(p, P(457, 152)), .032) * bell(Math.abs(p[2]) - .2, .05); };
   A.loft('meso', trace(S, [[212, 150, 222, 182, .2], [240, 114, 258, 200, .38], [280, 86, 300, 222, .5], [325, 79, 340, 236, .54], [350, 78, 372, 236, .5], [385, 86, 405, 246, .43], [425, 114, 440, 268, .35], [455, 146, 468, 284, .305], [480, 139, 495, 284, .325], [520, 137, 530, 278, .345, 2.3], [553, 146, 563, 274, .34, 2.6], [574, 164, 580, 273, .31, 2.6], [590, 204, 594, 272, .245, 2.4], [604, 246, 606, 270, .16]]), {
-    nu: 240, nv: 190, cap: [.04, .03], aoDepth: .03,
-    disp: (p, s, g, n) => { const d = Math.abs(n[2]); return -.024 * cut(p, prom, .02) * smooth(.36, .24, Math.abs(p[2])) - .008 * cut(p, prom, .02) - .018 * bell(distPoly(p[0], Math.abs(p[2]), ov), .018) * smooth(.1, .5, n[1]) - .03 * cut(p, metan, .022) - .018 * cut(p, mesp, .02) * d - .015 * cut(p, low, .025) * d + d * spiracle(p, spir, .06) + .02 * bell(near(p, P(458, 152)), .035) * bell(Math.abs(p[2]) - .12, .06); },
-    col: (p, s, g, n) => mix(red, redD, .55 * noise(p[0] * 2.5, p[1] * 2.5, p[2] * 2.5) + .15 * Math.abs(n[2])), sc: () => [.8, 0, 0, .1],
+    nu: an ? 300 : 240, nv: an ? 240 : 190, cap: [.04, .03], aoDepth: .03,
+    disp: (p, s, g, n) => { const d = Math.abs(n[2]); return an ? pleure(p, n) + d * spiracle(p, spir, .06) : -.024 * cut(p, prom, .02) * smooth(.36, .24, Math.abs(p[2])) - .008 * cut(p, prom, .02) - .018 * bell(distPoly(p[0], Math.abs(p[2]), ov), .018) * smooth(.1, .5, n[1]) - .03 * cut(p, metan, .022) - .018 * cut(p, mesp, .02) * d - .015 * cut(p, low, .025) * d + d * spiracle(p, spir, .06) + .02 * bell(near(p, P(458, 152)), .035) * bell(Math.abs(p[2]) - .12, .06); },
+    col: (p, s, g, n) => mix(red, redD, (an ? .25 : 0) + .55 * noise(p[0] * 2.5, p[1] * 2.5, p[2] * 2.5) + .15 * Math.abs(n[2]) + (an ? .5 * bell(near(p, gl), .07) : 0)), sc: () => [.8, 0, 0, .1],
   });
   // capo: 1,73 mm × 1,64 mm; margine anteriore del clipeo con incisione mediana
   const H = joint([-.01, .03], 52, [-.08, -.08]), sk = [-1.26, .235];
   A.loft('capo', headRows([[.02, .34, .17, -.19], [-.05, .56, .33, -.34], [-.15, .7, .44, -.44], [-.35, .785, .53, -.53], [-.65, .815, .56, -.56], [-1.0, .8, .53, -.55], [-1.3, .745, .45, -.5], [-1.52, .64, .35, -.42], [-1.65, .5, .25, -.34], [-1.73, .36, .15, -.25]], 2.3), {
-    M: H, nu: 230, nv: 200, cap: [.04, .035], aoDepth: .03,
+    M: H, nu: an ? 300 : 230, nv: an ? 260 : 200, cap: [.04, .035], aoDepth: .03,
     warp: (p) => [p[0] - .03 * bell(p[2], .35) * smooth(-.25, .05, p[0]) + .055 * bell(p[2], .15) * smooth(-1.6, -1.74, p[0]), p[1], p[2]],
     disp: (p, s, g, n) => { const f = smooth(.05, .5, n[1]), z = Math.abs(p[2]), x = p[0];
       return f * (.03 * bell(distPoly(x, z, [[-1.27, .15], [-1.14, .2], [-.98, .235], [-.86, .24]]), .016) * smooth(-.8, -.98, x) - .065 * bell(Math.hypot(x - sk[0], z - sk[1] - .02), .055) - .02 * bell(Math.hypot(x + 1.18, z - .33), .1)
-        - .012 * bell(distPoly(z, x, [[0, -1.27], [.14, -1.3], [.24, -1.37], [.4, -1.52]]), .02) + .025 * bell(z, .06) * smooth(-1.25, -1.4, x) - .006 * bell(z, .01) * smooth(-1.2, -1.1, x) * smooth(-.6, -.8, x)); },
-    col: (p, s, g, n) => mix(mix(red, redD, .45), hd, Math.max(smooth(-.95, -.45, p[0]) * smooth(-.75, .1, n[1]), .95 * smooth(.3, .19, Math.abs(p[2])) * smooth(-1.27, -1.2, p[0] - .1 * smooth(.09, 0, Math.abs(p[2]))) * smooth(.1, .5, n[1]), .7 * bell(p[0] + 1.5, .07) * smooth(.3, .45, Math.abs(p[2])))), sc: () => [.8, 0, 0, .1],
+        - .012 * bell(distPoly(z, x, [[0, -1.27], [.14, -1.3], [.24, -1.37], [.4, -1.52]]), .02) + .025 * bell(z, .06) * smooth(-1.25, -1.4, x) - .006 * bell(z, .01) * smooth(-1.2, -1.1, x) * smooth(-.6, -.8, x)
+        + (an ? -.05 * bell(Math.hypot(x + 1.375, z - .255), .026) - .009 * bell(distPoly(x, z, [[-1.265, .125], [-1.135, 0]]), .02) + .012 * bell(Math.hypot(x + 1.225, z), .06) : 0)); },
+    col: (p, s, g, n) => mix(mix(red, redD, .45), hd, Math.max(smooth(-.95, -.45, p[0]) * smooth(-.75, .1, n[1]), .95 * smooth(.3, .19, Math.abs(p[2])) * (an ? smooth(-1.27, -1.19, p[0] - .135 * Math.max(0, 1 - Math.abs(p[2]) / .135)) : smooth(-1.27, -1.2, p[0] - .1 * smooth(.09, 0, Math.abs(p[2])))) * smooth(.1, .5, n[1]), .7 * bell(p[0] + 1.5, .07) * smooth(.3, .45, Math.abs(p[2])), an ? .9 * bell(Math.hypot(p[0] + 1.375, Math.abs(p[2]) - .255), .03) : 0)), sc: () => [.8, 0, 0, .1],
   });
   ocelli(A, -.37, -.19, .165, .024);
   for (const s of [1, -1]) {
     A.eye(A.find('capo', front(-.61, .71 * s)), .25, .15, .075, 34, hex('#3d3732'), -.14 * s);
     mandible(A, s, H, [[-1.5, -.09, .62], [-1.68, -.09, .54], [-1.88, -.12, .36], [-2.03, -.15, .15], [-2.05, -.17, .03]], [[-1.48, -.08, .2], [-1.58, -.08, .1], [-1.69, -.1, .035], [-1.78, -.13, .015], [-1.88, -.15, -.01]], [.13, .12, .09, .06, .04],
-      { col: (p) => mix(redD, hd, .5 * smooth(.2, .04, Math.abs(p[2]))), tcol: () => hd, sc: () => [0, .7, 0, .12] },
+      { col: (p) => mix(redD, hd, .5 * smooth(.2, .04, Math.abs(p[2]))), tcol: () => (an ? mix(hd, redD, .35) : hd), sc: () => [0, .7, 0, .12], apri: an ? 15 : 0, denti: 2.1 },
       [[[-2.02, -.17, .07], [-2.11, -.19 - .025 * s, -.07], .048], [[-1.95, -.165, .04], [-2.02, -.18, -.012], .03], [[-1.89, -.155, .03], [-1.945, -.165, -.004], .024], [[-1.83, -.145, .03], [-1.88, -.152, 0], .022], [[-1.775, -.135, .035], [-1.815, -.14, .004], .02]]);
     antenna(A, s, { at: A.find('capo', front(sk[0], (sk[1] + .01) * s)).p, r: .06, dir: [-.5, .48, .8], scape: 1.5, bow: .06, col: () => lgc, jcol: () => red, sc: () => [.5, 0, 0, .15],
       d0: [-.9, -.55, .25], d1: [-.6, -.65, -.5], fcol: (p, t) => mix(lgc, hd, .55 * t), fsc: () => [.6, 0, 0, .3],
       seg: [[.24, .036], [.185, .037], [.19, .038], [.185, .04], [.18, .043], [.175, .046], [.175, .048], [.175, .049], [.175, .05], [.17, .049], [.26, .046]] });
-    palps(A, H, [-1.55, -.32, .14], s, .17, .017, () => lgc, [[-.1, -.9, .35], [-.1, -.9, .15], [.4, -.8, .1], [.7, -.6, 0], [.8, -.5, 0]]);
+    palps(A, H, [-1.55, -.32, .14], s, .17, .017, () => lgc, [[-.1, -.9, .35], [-.1, -.9, .15], [.4, -.8, .1], [.7, -.6, 0], [.8, -.5, 0], ...(an ? [[.85, -.45, 0]] : [])]);
+    if (an) palpiLab(A, H, [-1.62, -.3, .06], s, .12, .016, () => mix(lgc, red, .4));
   }
   A.loft('pez', trace(S, [[604, 286, 672, 304, .16], [611, 255, 669, 272, .245], [622, 222, 667, 236, .3], [636, 191, 666, 200, .3], [648, 168, 663, 175, .235], [655, 157, 660, 160, .13]]), { M: joint(P(640, 290), -6, P(640, 290)), nu: 60, nv: 90, cap: [.03, .02], col: (p) => mix(red, redD, .3), sc: () => [.8, 0, 0, .1], axis: () => [1, 0, 0],
     warp: (p, s) => [p[0], p[1] - .018 * bell(p[2], .06) * smooth(4, 5, s), p[2]] });
   A.limb('pezA', [...P(590, 262), 0], [...P(632, 286), 0], [[0, .11, .13], [1, .1, .15]], { col: () => redD });
   A.limb('pezB', [...P(645, 300), 0], [...P(694, 306), 0], [[0, .09, .15], [.6, .07, .1], [1, .1, .12]], { col: () => redD });
-  const G = tracer(175, 684, 296, 27), Mg = joint(P(686, 303), -7), E = [3.95, 6.05, 7.25];
+  const G = tracer(175, 684, 296, 27), Mg = joint(P(an ? 697 : 686, 303), -7), E = [3.95, 6.05, 7.25];
   A.loft('gas', trace(G, [[683, 262, 685, 308, .24], [688, 192, 712, 338, .59], [735, 139, 760, 372, .78], [800, 134, 815, 397, .83, 2.2], [860, 153, 870, 418, .82, 2.2], [920, 186, 915, 434, .73], [968, 234, 945, 441, .56], [1002, 295, 965, 443, .37], [1012, 362, 982, 438, .18]]), {
     M: Mg, nu: 230, nv: 180, cap: [.04, .06], aoDepth: .04, disp: (p, s, g) => lip(s, E, .012, .24) - .028 * bell(Math.abs(Math.sin(g / 2)) - .87, .012) * smooth(.6, 1.6, s),
     col: (p, s) => { let k = 0; for (const e of E) k = Math.max(k, smooth(e - .14, e - .08, s) * (s < e ? 1 : 0)); return mix(gs, gsL, .3 * k); }, sc: () => [.55, .1, 0, .16],
   });
+  if (an) labbro(A, H, [-1.2, -.42], [-1.6, -.33], .17, () => mix(red, redD, .6));
+  if (an) { // orifizio cloacale (acidoporo): ugello corto con una frangia di setole
+    const e = ap(Mg, G(992, 420).concat(0)), d = unit([.9, -.42, 0]);
+    A.limb('acido', add(e, d, -.05), add(e, d, .13), [[0, .12], [.45, .1], [.8, .082], [.95, .078], [1, .066]], { col: (p, s) => mix(gs, red, .75 * smooth(1, 3, s)), nv: 30, nu: 24, sc: () => [.3, 0, 0, .1] });
+    A.limb('acidoF', add(e, d, .12), add(e, d, .148), [[0, .055], [.6, .054], [1, .04]], { col: () => hex('#070403'), nv: 20, nu: 6, noBall: true });
+    A.fur('hair', ['acido'], { dens: (p, n, s) => (s > 3.2 ? 520 : 0), L: [.09, .13], w: .0055, incl: 62, jit: 6, rnd: .1, gap: .012, col: gold });
+  }
   const g = -2.0, at = [P(385, 240), P(505, 280), P(580, 275)].map(([x, y], i) => [x, y + .02, [.28, .24, .22][i]]);
-  for (const s of [1, -1]) for (let i = 0; i < 3; i++) leg(A, i, s, { at: at[i], coxDir: COX[i], cox: [.72, .42, .42][i], cr: [1.25, 1.05, 1.05][i], tro: .16, fem: [1.35, 1.45, 1.85][i], tib: [1.15, 1.3, 1.75][i], tar: [1.35, 1.5, 2.05][i], r: .13, fat: 1.14, az: [40, 98, 146][i], knee: [94, 90, 98][i], ground: g, col: () => mix(lgc, redD, .3), tcol: () => mix(lgc, red, .3), sc: () => [.5, 0, 0, .08] });
-  A.fur('hair', ['gas'], { dens: () => 1050, L: [.045, .07], w: .00198, incl: 78, jit: 5, col: silk });
+  for (const s of [1, -1]) for (let i = 0; i < 3; i++) leg(A, i, s, { at: at[i], coxDir: COX[i], cox: [.72, .42, .42][i], cr: [1.25, 1.05, 1.05][i], tro: .16, fem: [1.35, 1.45, 1.85][i], tib: [1.15, 1.3, 1.75][i], tar: [1.35, 1.5, 2.05][i], r: .13, fat: 1.14, fine: an && { joint: hd, spur: () => red }, az: [40, 98, 146][i], knee: [94, 90, 98][i], ground: g, col: () => mix(lgc, redD, .3), tcol: () => mix(lgc, red, .3), sc: () => [.5, 0, 0, .08] });
+  A.fur('hair', ['gas'], { dens: () => 1050, L: [.045, .07], w: an ? .0016 : .00198, incl: 78, jit: 5, col: an ? mix(silk, gs, .45) : silk });
   A.fur('hair', ['gas'], { dens: (p, n, s) => 5 + 14 * smooth(5, 6.5, s), L: [.1, .18], w: .00558, incl: 34, col: gold });
   A.fur('hair', ['meso', 'pez'], { dens: () => 330, L: [.035, .05], w: .00174, incl: 78, jit: 6, col: silk });
   A.fur('hair', ['meso'], { dens: (p, n) => 3 * smooth(.4, .8, n[1]), L: [.08, .13], w: .00496, incl: 24, col: gold });
@@ -124,7 +146,29 @@ export function formica(q) {
   A.fur('hair', ['capo'], { dens: (p, n) => (n[1] > .2 ? 3 + 24 * smooth(-1.45, -1.68, p[0]) : 0), L: [.1, .2], w: .00558, incl: 32, ds: -1, col: gold });
   A.fur('hair', legNames(['fem', 'tib', 'tar0', 'coxa']), { dens: () => 170, L: [.05, .08], w: .0031, incl: 68, col: silk });
   A.fur('hair', ['scapoS', 'scapoD', ...funNames(11)], { dens: () => 380, L: [.03, .05], w: .00248, incl: 62, col: silk });
-  return { A, ground: g, mat: { rough: .42, freq: [135, 30, 30], amp: [.26, .5, .5], coat: .14, trans: .02 } };
+  if (!an) return { A, ground: g, mat: { rough: .42, freq: [135, 30, 30], amp: [.26, .5, .5], coat: .14, trans: .02 } };
+  A.fur('hair', ['meso'], { dens: (p, n) => 900 * bell(near(p, [gl[0], gl[1] + .05]), .05) * smooth(.3, .6, Math.abs(n[2])), L: [.05, .09], w: .004, incl: 45, col: gold }); // frangia sopra l'orifizio metapleurale
+  A.fur('hair', legNames(['tar0', 'tar1', 'tar2', 'tar3']), { dens: () => 700, L: [.035, .06], w: .004, incl: 42, col: gold });
+  const px = (a, w = .03) => { const q = a.map((p) => P(...p)); return (p) => dentro(p[0], p[1], q, w); };
+  const mesn = px([[340, 40], [341, 82], [351, 104], [370, 128], [388, 150], [391, 156], [420, 163], [440, 161], [452, 154], [451, 130], [451, 40]]), pron = px([[185, 186], [225, 168], [300, 203], [350, 218], [394, 213], [399, 206], [397, 180], [391, 156], [388, 150], [370, 128], [351, 104], [341, 82], [340, 40], [185, 40]]), metn = px([[451, 100], [464, 100], [465, 142], [476, 164], [466, 166], [452, 156], [451, 130]], .014), prop = px([[466, 100], [464, 142], [482, 176], [494, 222], [545, 236], [588, 240], [700, 240], [700, 100]]);
+  const clip = [[-.45, -1.545], [-.24, -1.37], [-.14, -1.3], [0, -1.27], [.14, -1.3], [.24, -1.37], [.45, -1.545], [.6, -2], [-.6, -2]], su = (n) => smooth(-.05, .1, n[1]);
+  const ant = (pre) => ['S', 'D'].flatMap((k) => pre === 'scapo' ? ['radic' + k, 'scapo' + k] : Array.from({ length: 11 }, (_, j) => `fun${j}${k}`)), all = (l) => Object.fromEntries(l.map((n) => [n, 1])), pl = Object.keys(A.parts);
+  return { A, ground: g, mat: { rough: .46, freq: [170, 40, 30], amp: [.2, .5, .5], coat: .05, trans: .05, vary: .16 }, terms: {
+    antenna: { on: all([...ant('scapo'), ...ant('fun')]), cam: [6, 44], k: .95 }, scape: { on: all(ant('scapo')), cam: [0, 45] }, funiculus: { on: all(ant('fun')), cam: [6, 44], k: .95 },
+    'antennal-socket': { on: { capo: (p, n) => smooth(.1, .085, Math.hypot(p[0] - sk[0], Math.abs(p[2]) - sk[1] - .01)) * su(n) }, cam: [0, 55], k: 1.5 },
+    clypeus: { on: { capo: (p, n) => dentro(p[2], p[0], clip, .015) * su(n) }, cam: [0, 36], k: 1.3 },
+    'clypeal-socket': { on: { capo: (p, n) => smooth(.05, .04, Math.hypot(p[0] + 1.375, Math.abs(p[2]) - .255)) * su(n) }, cam: [0, 38], k: 1.7 },
+    'compound-eye': { on: {}, eyes: 'grandi', cam: [35, 28], k: 1.1 }, ocelli: { on: {}, eyes: 'ocelli', cam: [0, 78], k: 2.6 },
+    'frontal-carina': { on: { capo: (p, n) => smooth(.032, .012, distPoly(p[0], Math.abs(p[2]), [[-1.27, .15], [-1.14, .2], [-.98, .235], [-.9, .24]])) * su(n) }, cam: [0, 60], k: 1.6 },
+    'frontal-triangle': { on: { capo: (p, n) => dentro(p[2], p[0], [[-.125, -1.275], [0, -1.262], [.125, -1.275], [0, -1.13]], .022) * su(n) }, cam: [0, 55], k: 2.6 },
+    mandible: { on: all(pl.filter((n) => /^(mand|dente)/.test(n))), cam: [0, 24], k: 1.35 },
+    'maxillary-palp': { on: all(pl.filter((n) => n.startsWith('palpo'))), cam: [56, -22], k: 1.25 }, 'labial-palp': { on: all(pl.filter((n) => n.startsWith('labio'))), cam: [0, -48], k: 1.6 },
+    mesosoma: { on: { meso: 1 }, cam: [82, 22] }, pronotum: { on: { meso: (p) => pron(p) * (1 - mesn(p)) }, cam: [70, 34], k: 1.25 }, mesonotum: { on: { meso: mesn }, cam: [82, 52], k: 1.8 },
+    metanotum: { on: { meso: metn }, cam: [96, 46], k: 2 }, propodeum: { on: { meso: prop }, cam: [100, 28], k: 1.5 },
+    'metapleural-gland': { on: { meso: (p, n) => smooth(.075, .055, Math.hypot((p[0] - gl[0]) / 1.35, p[1] - gl[1])) * smooth(.1, .3, Math.abs(n[2])) }, lato: 1, cam: [106, 10], k: 2.6 },
+    'apical-spur': { on: all(pl.filter((n) => /^(spur|pett)/.test(n))), lato: 1, solo: 'S1', cam: [118, 4], k: 2 },
+    petiole: { on: { pez: 1, pezA: 1, pezB: 1 }, cam: [96, 14], k: 1.5 }, gaster: { on: { gas: 1, acido: 1 }, cam: [112, 22] }, 'cloacal-orifice': { on: { acido: 1, acidoF: 1 }, cam: [146, -14], k: 2.1 },
+  } };
 }
 
 /* ================================================================== Cataglyphis italica */

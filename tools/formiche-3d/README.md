@@ -8,6 +8,18 @@ Pagina di prova, separata dal sito pubblico: otto operaie generate interamente d
 - `js/viewer.js`, `index.html`: visualizzatore, viste, confronto con la foto, specie in scala.
 - `foto/`: copie delle foto AntWeb già usate dal sito (antweb1060047, antweb1060020, casent0280693, antweb1041822, casent0173153, casent0173188, casent0172740) e, per *Cataglyphis*, casent0102115 (non presente sul sito).
 
+- `js/studio.js`: luci comuni ai due visualizzatori.
+
+## Pagina di anatomia (`anatomia.html`)
+
+Due nuovi modelli pensati per sostituire i GLB dell'attuale pagina di anatomia del sito, che per ora non è stata toccata.
+
+- `js/anatomia.js`: *Tetramorium moravicum* (Myrmicinae) e l'elenco dei due modelli; *Formica sanguinea* (Formicinae) usa `formica(q, true)` in `js/generi.js`, versione con placche del mesosoma, fossette, orifizi, palpi e zampe dettagliate.
+- `terms`: per ogni termine, le parti o le zone che si accendono e l'inquadratura. Sono gli stessi 31 termini della pagina del sito, 23 su un modello e 27 sull'altro.
+- `js/anatomia-viewer.js`: elenco dei termini, evidenziazione, tocco sul modello.
+- Accentuati perché si vedano: spine e lobi propodeali, sperone apicale, fossette clipeali, orifizi, denti. Mandibole aperte di 15 gradi apposta.
+- Stimati: apparato boccale, palpi, pungiglione, acidoporo, orifizio metapleurale di *Tetramorium*, confine dorsale tra pronoto e mesonoto di *Tetramorium* (nella foto non c'è una sutura visibile), ventre, posa.
+
 Per provarla: `npx serve tools/formiche-3d` (servono i moduli ES, quindi non basta aprire il file).
 
 ## Limiti
