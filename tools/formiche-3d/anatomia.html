@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anatomia della formica in 3D, prova</title>
+<meta name="claude:search" content="Anatomia della formica in 3D: Formica sanguinea (Formicinae) e Tetramorium moravicum (Myrmicinae). Si sceglie un termine tra 55 e la parte si accende in rosso sul modello. Pagina di prova.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,500&family=Alegreya:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--stage:#b4bcb9;--bg:#eef0ee;--ink:#191512;--soft:#4d524f;--line:#c3cac6;--acc:#b0122a;--on:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--stage:#7b8481;--bg:#191d1c;--ink:#eceeeb;--soft:#b3bab6;--line:#39403d;--acc:#ff8494;--on:#23060b}}
+:root[data-theme=light]{color-scheme:light;--stage:#b4bcb9;--bg:#eef0ee;--ink:#191512;--soft:#4d524f;--line:#c3cac6;--acc:#b0122a;--on:#fff}:root[data-theme=dark]{color-scheme:dark;--stage:#7b8481;--bg:#191d1c;--ink:#eceeeb;--soft:#b3bab6;--line:#39403d;--acc:#ff8494;--on:#23060b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;display:grid;grid-template-columns:400px minmax(0,1fr);height:100dvh}
+main{grid-column:2;grid-row:1;position:relative;background:var(--stage);overflow:hidden}
+#stage{position:absolute;inset:0}#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#msg{position:absolute;inset:0;display:grid;place-content:center;color:#141210;font-size:18px;pointer-events:none}#msg[hidden]{display:none}
+#et{position:absolute;left:14px;top:12px;max-width:calc(100% - 28px);padding:5px 12px 7px;border-radius:4px;background:color-mix(in srgb,var(--stage) 84%,transparent);color:#141210;pointer-events:none}
+#nome{display:block;font:600 32px/1.05 Alegreya,Georgia,serif}#nome.specie,#sotto{font-style:italic}#sotto{font-size:16px}
+#nota{position:absolute;left:20px;right:20px;bottom:16px;margin:0;background:#191512;color:#fff;padding:9px 14px;border-radius:4px;width:fit-content;max-width:calc(100% - 40px)}#nota[hidden]{display:none}
+aside{grid-column:1;grid-row:1;overflow:auto;padding:22px 22px 26px}
+h1{font:600 27px/1.1 Alegreya,Georgia,serif;margin:0 0 14px}h2{font:700 17px/1.2 "Alegreya Sans",system-ui,sans-serif;margin:20px 0 6px}
+section div,.gruppo{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 16px/1.1 "Alegreya Sans",system-ui,sans-serif;min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:4px;background:none;color:var(--ink);cursor:pointer}
+button:hover{background:var(--line)}button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}button:focus-visible,canvas:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.gruppo+.gruppo{margin-top:6px}.small{font-size:15px;color:var(--soft);margin:18px 0 0}
+@media(max-width:860px){body{display:block;height:auto}main{position:sticky;top:0;z-index:1;height:54dvh}aside{overflow:visible;padding:14px 14px 30px}#nome{font-size:27px}#et{left:8px;top:8px}#nota{left:14px;bottom:12px;max-width:calc(100% - 28px)}h1{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<main><div id="stage"><div id="msg" role="status">Costruisco la formica…</div></div><div id="et" aria-live="polite"><span id="nome"></span><span id="sotto"></span></div><p id="nota" hidden></p></main>
+<aside><h1>Anatomia della formica</h1>
+<div class="gruppo" role="group" aria-label="Modello"><button data-m="formicinae">Formicinae</button><button data-m="myrmicinae">Myrmicinae</button></div>
+<div class="gruppo"><button id="reset">Ricentra</button><button id="tutta">Formica intera</button></div>
+<div id="termini"></div>
+<p class="small">Ricostruzione: serve a riconoscere le parti del corpo, non a identificare un esemplare. Forme ricalcate su foto AntWeb di <i>Formica sanguinea</i> e <i>Tetramorium moravicum</i>. Sono stimati bocca, ventre, palpi, pungiglione, orifizi, posa e parte delle zampe. Le parti della bocca sono divaricate per mostrarle: di norma il labbro superiore resta nascosto. Le strutture più piccole sono un po’ accentuate.</p></aside>
+<script type="module" src="js/anatomia-viewer.js"></script>
+</body></html>
